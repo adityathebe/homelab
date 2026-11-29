@@ -208,6 +208,17 @@ spec:
           - name: envoy-external
             namespace: network
         rules:
+          # Listen streams TTS audio for minutes; Envoy's 15s default route
+          # timeout cut it off.
+          - matches:
+              - path:
+                  type: RegularExpression
+                  value: ^/api/v1/[^/]+/posts/[0-9]+/audio$
+            timeouts:
+              request: 30m
+            backendRefs:
+              - identifier: main
+                port: http
           - matches:
               - path:
                   type: PathPrefix
