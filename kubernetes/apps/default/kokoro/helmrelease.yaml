@@ -21,6 +21,17 @@ spec:
         forceRename: '{{ .Release.Name }}'
         strategy: Recreate
         pod:
+          # saliba is a Proxmox VM with the generic KVM CPU type; Kokoro's
+          # warmup fails there with "could not create a primitive".
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values:
+                          - saliba
           securityContext:
             fsGroup: 1000
             fsGroupChangePolicy: OnRootMismatch
@@ -60,7 +71,7 @@ spec:
                   failureThreshold: 60
             resources:
               requests:
-                cpu: 1500m
+                cpu: '1'
                 memory: 2Gi
               limits:
                 memory: 3Gi
