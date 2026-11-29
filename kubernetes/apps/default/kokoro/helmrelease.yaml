@@ -21,9 +21,6 @@ spec:
         forceRename: '{{ .Release.Name }}'
         strategy: Recreate
         pod:
-          # Kokoro is CPU-bound; run it on the Intel N100 node.
-          nodeSelector:
-            kubernetes.io/hostname: lalitpur
           securityContext:
             fsGroup: 1000
             fsGroupChangePolicy: OnRootMismatch
@@ -63,7 +60,7 @@ spec:
                   failureThreshold: 60
             resources:
               requests:
-                cpu: '2'
+                cpu: 1500m
                 memory: 2Gi
               limits:
                 memory: 3Gi
