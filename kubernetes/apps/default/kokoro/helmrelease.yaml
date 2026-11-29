@@ -1,0 +1,96 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kokoro
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.3.0
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-helm-charts
+        namespace: flux-system
+  values:
+    controllers:
+      kokoro:
+        forceRename: '{{ .Release.Name }}'
+        strategy: Recreate
+        pod:
+          # Kokoro is CPU-bound; run it on the Intel N100 node.
+          nodeSelector:
+            kubernetes.io/hostname: lalitpur
+          securityContext:
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+        containers:
+          app:
+            image:
+              repository: ghcr.io/remsky/kokoro-fastapi-cpu
+              tag: v0.10.0
+            env:
+              # The model is baked into the image; skip the startup download check.
+              DOWNLOAD_MODEL: 'false'
+              HOME: /tmp
+              HF_HOME: /tmp/huggingface
+              XDG_CACHE_HOME: /tmp/.cache
+              NUMBA_CACHE_DIR: /tmp/numba
+              MPLCONFIGDIR: /tmp/matplotlib
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8880
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8880
+                  periodSeconds: 10
+                  failureThreshold: 60
+            resources:
+              requests:
+                cpu: '2'
+                memory: 2Gi
+              limits:
+                memory: 3Gi
+            securityContext:
+              runAsUser: 1000
+              runAsGroup: 1000
+              runAsNonRoot: true
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+    service:
+      app:
+        forceRename: '{{ .Release.Name }}'
+        controller: kokoro
+        ports:
+          http:
+            port: 8880
+    persistence:
+      # Kokoro copies libespeak-ng.so into /tmp and loads it from there, so /tmp
+      # must allow exec. With noexec, every synthesis fails while /health still passes.
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      temp-files:
+        type: emptyDir
+        globalMounts:
+          - path: /app/api/temp_files
