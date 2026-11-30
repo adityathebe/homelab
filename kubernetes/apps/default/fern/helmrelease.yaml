@@ -111,9 +111,11 @@ spec:
         containers:
           fern-admin:
             image:
-              repository: ghcr.io/adityathebe/fern-admin
-              tag: 0.104.0 # {"$imagepolicy": "default:fern-admin:tag"}
+              repository: ghcr.io/adityathebe/fern
+              tag: 0.105.0 # {"$imagepolicy": "default:fern:tag"}
               pullPolicy: Always
+            command:
+              - /fern-admin
             env:
               ADMIN_ALLOWED_HOSTS: 'fern-admin.${HOMELAB_DOMAIN}'
               TZ: ${TZ}

@@ -10,16 +10,6 @@ spec:
     name: ghcr-pull
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
-kind: ImageRepository
-metadata:
-  name: fern-admin
-spec:
-  image: ghcr.io/adityathebe/fern-admin
-  interval: 5m
-  secretRef:
-    name: ghcr-pull
----
-apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
 metadata:
   name: fern
@@ -27,19 +17,6 @@ spec:
   imageRepositoryRef:
     name: fern
   # Releases also push X.Y tags, which semver parsing would tie with X.Y.0.
-  filterTags:
-    pattern: '^\d+\.\d+\.\d+$'
-  policy:
-    semver:
-      range: '>=0.0.0'
----
-apiVersion: image.toolkit.fluxcd.io/v1
-kind: ImagePolicy
-metadata:
-  name: fern-admin
-spec:
-  imageRepositoryRef:
-    name: fern-admin
   filterTags:
     pattern: '^\d+\.\d+\.\d+$'
   policy:
