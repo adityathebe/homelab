@@ -54,7 +54,7 @@ spec:
   interval: 5m
   sourceRef:
     kind: GitRepository
-    name: flux-system
+    name: homelab-push
     namespace: flux-system
   git:
     checkout:

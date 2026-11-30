@@ -1,0 +1,14 @@
+---
+# Push-only source for ImageUpdateAutomations: authenticates with the write
+# deploy key in the homelab-push secret, so the flux-system token stays read-only.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: homelab-push
+spec:
+  interval: 1h
+  ref:
+    branch: main
+  secretRef:
+    name: homelab-push
+  url: ssh://git@github.com/adityathebe/homelab
