@@ -1,4 +1,3 @@
----
 # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2beta2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -113,7 +112,7 @@ spec:
           fern-admin:
             image:
               repository: ghcr.io/adityathebe/fern-admin
-              tag: 0.102.0 # {"$imagepolicy": "default:fern-admin:tag"}
+              tag: 0.102.1 # {"$imagepolicy": "default:fern-admin:tag"}
               pullPolicy: Always
             env:
               ADMIN_ALLOWED_HOSTS: 'fern-admin.${HOMELAB_DOMAIN}'
