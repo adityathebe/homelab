@@ -112,7 +112,7 @@ spec:
           fern-admin:
             image:
               repository: ghcr.io/adityathebe/fern-admin
-              tag: 0.103.0 # {"$imagepolicy": "default:fern-admin:tag"}
+              tag: 0.104.0 # {"$imagepolicy": "default:fern-admin:tag"}
               pullPolicy: Always
             env:
               ADMIN_ALLOWED_HOSTS: 'fern-admin.${HOMELAB_DOMAIN}'
