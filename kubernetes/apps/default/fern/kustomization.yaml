@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - helmrelease.yaml
   - servicemonitor.yaml
+  - image-automation.yaml
   - db-secret.sops.yaml
   - app-secret.sops.yaml
   - admin-secret.sops.yaml
