@@ -29,7 +29,7 @@ spec:
         enabled: true
         existingClaim: victoria-logs-restored
         storageClassName: longhorn
-        size: 20Gi
+        size: 40Gi
       resources:
         requests:
           cpu: 100m
