@@ -40,7 +40,7 @@ spec:
           fern:
             image:
               repository: ghcr.io/adityathebe/fern
-              tag: 0.101.0 # {"$imagepolicy": "default:fern:tag"}
+              tag: 0.102.0 # {"$imagepolicy": "default:fern:tag"}
               pullPolicy: Always
             env:
               JEV_API_URL: https://openrouter.ai/api/v1/systemone
@@ -77,7 +77,7 @@ spec:
           worker:
             image:
               repository: ghcr.io/adityathebe/fern
-              tag: 0.101.0 # {"$imagepolicy": "default:fern:tag"}
+              tag: 0.102.0 # {"$imagepolicy": "default:fern:tag"}
               pullPolicy: Always
             command:
               - /worker
@@ -113,7 +113,7 @@ spec:
           fern-admin:
             image:
               repository: ghcr.io/adityathebe/fern-admin
-              tag: 0.101.0 # {"$imagepolicy": "default:fern-admin:tag"}
+              tag: 0.102.0 # {"$imagepolicy": "default:fern-admin:tag"}
               pullPolicy: Always
             env:
               ADMIN_ALLOWED_HOSTS: 'fern-admin.${HOMELAB_DOMAIN}'
