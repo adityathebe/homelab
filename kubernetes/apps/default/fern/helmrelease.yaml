@@ -83,6 +83,7 @@ spec:
             command:
               - /worker
             env:
+              JEV_API_URL: https://openrouter.ai/api/v1/systemone
               TZ: ${TZ}
             envFrom:
               - secretRef:
