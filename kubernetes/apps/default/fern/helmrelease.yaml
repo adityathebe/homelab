@@ -22,7 +22,12 @@ spec:
     controllers:
       main:
         forceRename: '{{ .Release.Name }}'
-        strategy: Recreate
+        replicas: 2
+        # Old pods keep serving until a new one passes /readyz.
+        strategy: RollingUpdate
+        rollingUpdate:
+          maxUnavailable: 0
+          maxSurge: 1
         pod:
           securityContext:
             fsGroup: 65532
@@ -41,6 +46,15 @@ spec:
               repository: ghcr.io/adityathebe/fern
               tag: 0.131.0 # {"$imagepolicy": "default:fern:tag"}
               pullPolicy: Always
+            probes:
+              readiness:
+                enabled: true
+                type: HTTP
+                path: /readyz
+                port: 8181
+                spec:
+                  # /readyz pings Postgres with a 2s timeout.
+                  timeoutSeconds: 3
             env:
               JEV_API_URL: https://openrouter.ai/api/v1/systemone
               TTS_PROVIDER: kokoro
