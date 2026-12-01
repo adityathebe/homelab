@@ -43,9 +43,8 @@ spec:
               pullPolicy: Always
             env:
               JEV_API_URL: https://openrouter.ai/api/v1/systemone
-              # ELEVENLABS_API_KEY comes from the fern secret. TTS_ENDPOINT
-              # must stay unset: it overrides the ElevenLabs API URL.
-              TTS_PROVIDER: elevenlabs
+              TTS_PROVIDER: kokoro
+              TTS_ENDPOINT: http://10.99.99.175:8880/v1
               TZ: ${TZ}
             envFrom:
               - secretRef:
