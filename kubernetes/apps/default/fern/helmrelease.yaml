@@ -6,6 +6,8 @@ metadata:
   namespace: default
 spec:
   interval: 30m
+  # Covers the migrate hook Job (up to 15m) plus the rollout.
+  timeout: 20m
   chart:
     spec:
       chart: app-template
@@ -20,18 +22,21 @@ spec:
       imagePullSecrets:
         - name: ghcr-pull
     controllers:
-      main:
-        forceRename: '{{ .Release.Name }}'
-        replicas: 2
-        # Old pods keep serving until a new one passes /readyz.
-        strategy: RollingUpdate
-        rollingUpdate:
-          maxUnavailable: 0
-          maxSurge: 1
+      # Fern's servers no longer migrate on startup; they refuse to start until
+      # `fern migrate` has applied every migration their build knows. Helm runs
+      # this Job before every install and upgrade, so a new image tag is
+      # migrated before the web, worker, and admin pods roll out.
+      migrate:
+        type: job
+        annotations:
+          helm.sh/hook: pre-install,pre-upgrade
+          helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+        job:
+          backoffLimit: 2
+          activeDeadlineSeconds: 900
+          ttlSecondsAfterFinished: 86400
         pod:
-          securityContext:
-            fsGroup: 65532
-            fsGroupChangePolicy: OnRootMismatch
+          restartPolicy: Never
         initContainers:
           init-db:
             image:
@@ -40,6 +45,47 @@ spec:
             envFrom:
               - secretRef:
                   name: fern-db
+        containers:
+          migrate:
+            image:
+              repository: ghcr.io/adityathebe/fern
+              tag: 0.131.0 # {"$imagepolicy": "default:fern:tag"}
+              pullPolicy: Always
+            args:
+              - migrate
+            envFrom:
+              - secretRef:
+                  name: fern-db
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+        defaultContainerOptionsStrategy: merge
+        defaultContainerOptions:
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      main:
+        forceRename: '{{ .Release.Name }}'
+        replicas: 2
+        # Old pods keep serving until a new one passes /readyz; migrations run
+        # before the rollout and stay compatible with the previous build.
+        strategy: RollingUpdate
+        rollingUpdate:
+          maxUnavailable: 0
+          maxSurge: 1
+        pod:
+          securityContext:
+            fsGroup: 65532
+            fsGroupChangePolicy: OnRootMismatch
         containers:
           fern:
             image:
