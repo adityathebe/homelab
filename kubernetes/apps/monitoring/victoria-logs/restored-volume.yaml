@@ -35,4 +35,4 @@ spec:
   volumeName: victoria-logs-restored-20260828
   resources:
     requests:
-      storage: 40Gi
+      storage: 30Gi
