@@ -8,3 +8,4 @@ resources:
   - secret.sops.yaml
   - tms.sops.yaml
   - ghcr-pull.sops.yaml
+  - image-automation.yaml
