@@ -32,6 +32,24 @@ spec:
   superuserSecret:
     name: cnpg-superuser
 
+  postgresql:
+    pg_hba:
+      # amp_fern_readonly may connect to the fern database only.
+      - host fern amp_fern_readonly all scram-sha-256
+      - host all amp_fern_readonly all reject
+
+  managed:
+    roles:
+      # Read-only access for Amp orbs of the fern project.
+      - name: amp_fern_readonly
+        ensure: present
+        login: true
+        connectionLimit: 5
+        inRoles:
+          - pg_read_all_data
+        passwordSecret:
+          name: lake-amp-fern-readonly
+
   monitoring:
     enablePodMonitor: true
   # https://github.com/cloudnative-pg/cloudnative-pg/issues/2570

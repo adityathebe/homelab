@@ -1,0 +1,34 @@
+# Amp orbs of the fern project join the tailnet as tag:amp-orb-fern, and the
+# Tailscale operator's auth proxy impersonates them with that group.
+# They may only port-forward to the lake Postgres pods; the database role
+# amp_fern_readonly limits what they can read.
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: amp-orb-fern-lake-port-forward
+rules:
+  - apiGroups: [""]
+    resources: [services]
+    resourceNames: [lake-r, lake-ro, lake-rw]
+    verbs: [get]
+  # Pod names change when CNPG recreates an instance, so they cannot be listed here.
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods/portforward]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: amp-orb-fern-lake-port-forward
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: amp-orb-fern-lake-port-forward
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: tag:amp-orb-fern

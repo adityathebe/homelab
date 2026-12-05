@@ -6,3 +6,5 @@ resources:
   - cluster.yaml
   - backup.yaml
   - secret.sops.yaml
+  - amp-fern-readonly.sops.yaml
+  - amp-orb-fern-rbac.yaml
