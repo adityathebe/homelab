@@ -33,6 +33,11 @@ spec:
     name: cnpg-superuser
 
   postgresql:
+    parameters:
+      # Setting a pg_stat_statements.* parameter makes CNPG preload the library
+      # and create the extension in every database.
+      pg_stat_statements.track: top
+      track_io_timing: "on"
     pg_hba:
       # amp_fern_readonly may connect to the fern database only.
       - host fern amp_fern_readonly all scram-sha-256
@@ -47,6 +52,7 @@ spec:
         connectionLimit: 5
         inRoles:
           - pg_read_all_data
+          - pg_read_all_stats
         passwordSecret:
           name: lake-amp-fern-readonly
 

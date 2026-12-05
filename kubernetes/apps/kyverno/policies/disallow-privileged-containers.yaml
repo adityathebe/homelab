@@ -33,7 +33,7 @@ spec:
             ['engine-image-', 'instance-manager-', 'longhorn-csi-plugin', 'longhorn-manager', 'share-manager-'].exists(p, object.metadata.name.startsWith(p))) ||
           (object.metadata.namespace == 'kube-system' && object.metadata.name.startsWith('intel-gpu-resource-driver-kubelet-plugin')) ||
           (object.metadata.namespace == 'network' &&
-            ['csi-smb-controller', 'csi-smb-node', 'ts-subnet-router-', 'ts-lake-ro-tailscale-'].exists(p, object.metadata.name.startsWith(p)))
+            ['csi-smb-controller', 'csi-smb-node', 'ts-subnet-router-', 'ts-lake-rw-tailscale-'].exists(p, object.metadata.name.startsWith(p)))
         )
   variables:
     - name: allContainers

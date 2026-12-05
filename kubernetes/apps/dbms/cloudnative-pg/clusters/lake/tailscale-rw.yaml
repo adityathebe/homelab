@@ -1,0 +1,22 @@
+# Exposes the lake primary on the tailnet as lake-rw. The tailnet policy
+# decides who may reach tag:lake-rw; Postgres roles and pg_hba still decide
+# what they can read.
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lake-rw-tailscale
+  annotations:
+    tailscale.com/hostname: lake-rw
+    tailscale.com/tags: tag:lake-rw
+    tailscale.com/proxy-class: homelab-default
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
+  selector:
+    cnpg.io/cluster: lake
+    cnpg.io/instanceRole: primary
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432

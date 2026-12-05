@@ -36,7 +36,7 @@ spec:
           (object.metadata.namespace == 'kube-system' &&
             ['kube-vip', 'intel-gpu-resource-driver-kubelet-plugin'].exists(p, object.metadata.name.startsWith(p))) ||
           (object.metadata.namespace == 'network' &&
-            ['csi-smb-controller', 'csi-smb-node', 'ts-subnet-router-', 'ts-lake-ro-tailscale-'].exists(p, object.metadata.name.startsWith(p)))
+            ['csi-smb-controller', 'csi-smb-node', 'ts-subnet-router-', 'ts-lake-rw-tailscale-'].exists(p, object.metadata.name.startsWith(p)))
         )
   variables:
     - name: allContainers

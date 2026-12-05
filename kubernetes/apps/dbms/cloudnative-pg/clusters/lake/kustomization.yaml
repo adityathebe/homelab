@@ -7,4 +7,4 @@ resources:
   - backup.yaml
   - secret.sops.yaml
   - amp-fern-readonly.sops.yaml
-  - tailscale-ro.yaml
+  - tailscale-rw.yaml
