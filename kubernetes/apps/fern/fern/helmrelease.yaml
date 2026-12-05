@@ -18,6 +18,10 @@ spec:
         name: bjw-s-helm-charts
         namespace: flux-system
   values:
+    global:
+      # The migrate pre-install hook runs before the chart's own ServiceAccount
+      # exists; fern needs no API access, so use the namespace default.
+      createDefaultServiceAccount: false
     defaultPodOptions:
       imagePullSecrets:
         - name: ghcr-pull
