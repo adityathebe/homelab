@@ -5,6 +5,7 @@ resources:
   - cert-manager
   - dbms
   - default
+  - fern
   - flux-system
   - forgejo
   - immich

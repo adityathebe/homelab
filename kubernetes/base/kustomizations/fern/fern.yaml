@@ -6,12 +6,12 @@ metadata:
   name: &appname fern
   namespace: flux-system
 spec:
-  targetNamespace: default
+  targetNamespace: fern
   commonMetadata:
     labels:
       app.kubernetes.io/name: *appname
   interval: 10m
-  path: ./kubernetes/apps/default/fern
+  path: ./kubernetes/apps/fern/fern
   prune: true
   sourceRef:
     kind: GitRepository

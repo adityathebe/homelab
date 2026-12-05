@@ -7,5 +7,4 @@ resources:
   - lubelogger.yaml
   - nepse.yaml
   - radicale.yaml
-  - fern.yaml
   - kokoro.yaml

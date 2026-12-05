@@ -50,5 +50,5 @@ spec:
     push:
       branch: main
   update:
-    path: ./kubernetes/apps/default/fern
+    path: ./kubernetes/apps/fern/fern
     strategy: Setters
