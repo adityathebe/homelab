@@ -37,7 +37,7 @@ spec:
             'longhorn.io/managed-by' in object.metadata.?labels.orValue({}))) ||
           (object.metadata.namespace == 'kube-system' &&
             ['kube-vip', 'metrics-server'].exists(p, object.metadata.name.startsWith(p))) ||
-          (object.metadata.namespace == 'network' && object.metadata.name.startsWith('ts-subnet-router-'))
+          (object.metadata.namespace == 'network' && ['ts-subnet-router-', 'ts-lake-ro-tailscale-'].exists(p, object.metadata.name.startsWith(p)))
         )
   variables:
     - name: allContainers

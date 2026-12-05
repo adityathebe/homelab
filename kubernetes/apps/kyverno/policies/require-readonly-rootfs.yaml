@@ -41,7 +41,7 @@ spec:
             ['canary-checker', 'config-db', 'incident-manager-ui', 'mission-control', 'postgrest-mission-control'].exists(p, object.metadata.name.startsWith(p))) ||
           (object.metadata.namespace == 'network' &&
             ['csi-smb-controller', 'csi-smb-node', 'envoy-external', 'envoy-gateway', 'envoy-internal', 'external-dns',
-             'operator', 'ts-subnet-router'].exists(p, object.metadata.name.startsWith(p)))
+             'operator', 'ts-subnet-router', 'ts-lake-ro-tailscale-'].exists(p, object.metadata.name.startsWith(p)))
         )
   validations:
     - expression: >-
