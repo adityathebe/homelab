@@ -248,6 +248,13 @@ spec:
             port: 8181
           metrics:
             port: 9090
+      # Workers run the feed poller and refresh jobs; this Service only exists
+      # so the ServiceMonitor scrapes their metrics listener.
+      worker:
+        controller: worker
+        ports:
+          metrics:
+            port: 9090
       admin:
         controller: admin
         ports:

@@ -4,10 +4,18 @@ kind: ServiceMonitor
 metadata:
   name: fern
 spec:
+  # Scrapes the web (job="fern") and worker (job="fern-worker") Services.
+  # app-template sets app.kubernetes.io/service to the rendered Service name,
+  # not the values identifier.
   selector:
     matchLabels:
       app.kubernetes.io/instance: fern
-      app.kubernetes.io/service: main
+    matchExpressions:
+      - key: app.kubernetes.io/service
+        operator: In
+        values:
+          - fern
+          - fern-worker
   endpoints:
     - port: metrics
       path: /metrics

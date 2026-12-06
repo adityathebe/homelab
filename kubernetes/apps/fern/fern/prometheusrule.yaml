@@ -1,0 +1,147 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: fern
+spec:
+  # Severity: critical pages, warning needs a look soon, info is a product
+  # signal. Gauges read from the shared database are identical on every
+  # replica, so they are aggregated with max/min; per-replica counters are
+  # summed.
+  groups:
+    - name: fern.recording
+      rules:
+        - record: fern:feed_refreshes:rate15m
+          expr: sum by (outcome) (rate(fern_feed_refreshes_total[15m]))
+        # Skipped refreshes made no fetch, so they are not attempts.
+        - record: fern:feed_refresh_failures:ratio15m
+          expr: |
+            sum(rate(fern_feed_refreshes_total{outcome="failed"}[15m]))
+              /
+            sum(rate(fern_feed_refreshes_total{outcome!="skipped"}[15m]))
+
+    - name: fern.monitoring
+      rules:
+        # The shared TargetDown alert covers targets whose scrapes fail; this
+        # covers a target that disappeared, such as all pods gone or a
+        # ServiceMonitor that selects nothing, which leaves every other Fern
+        # alert silent.
+        - alert: FernScrapeTargetMissing
+          annotations:
+            summary: Prometheus has no {{ $labels.job }} scrape target.
+            description: No {{ $labels.job }} target has been discovered for 10 minutes, so Fern alerts built on its metrics cannot fire. Check the pods and the fern ServiceMonitor.
+          expr: |
+            absent(up{namespace="fern",job="fern"})
+              or
+            absent(up{namespace="fern",job="fern-worker"})
+          for: 10m
+          labels:
+            severity: critical
+        - alert: FernMetricsCollectionFailing
+          annotations:
+            summary: Fern cannot read its database metrics.
+            description: The scrape-time database query has failed for 10 minutes, so alerts built on database gauges cannot fire.
+          expr: min(fern_metrics_collection_success) == 0
+          for: 10m
+          labels:
+            severity: warning
+
+    - name: fern.feeds
+      rules:
+        - alert: FernFeedRefreshSLAViolated
+          annotations:
+            summary: Feeds are missing their refresh SLA.
+            description: '{{ $value }} SLA-eligible feeds have had no refresh attempt within the SLA target.'
+          expr: max(fern_feed_refresh_sla_violating_feeds) > 0
+          for: 5m
+          labels:
+            severity: critical
+        - alert: FernFeedPollerStalled
+          annotations:
+            summary: The Fern feed poller has stopped.
+            description: No worker has completed a scheduled poll for {{ $value | humanizeDuration }}, so no feeds are being scheduled for refresh.
+          expr: time() - max(fern_feed_poller_last_success_timestamp_seconds) > 120
+          for: 2m
+          labels:
+            severity: critical
+        - alert: FernFeedSchedulerBehind
+          annotations:
+            summary: Fern's feed scheduler is falling behind.
+            description: The most overdue feed is {{ $value | humanizeDuration }} past its scheduled fetch time.
+          expr: max(fern_feed_refresh_max_overdue_seconds) > 60
+          for: 10m
+          labels:
+            severity: warning
+        - alert: FernFeedPollerFailing
+          annotations:
+            summary: Fern feed poller runs are failing.
+            description: '{{ $value | printf "%.0f" }} scheduled poller runs failed in the last 15 minutes.'
+          expr: sum(increase(fern_feed_poller_runs_total{outcome="failure"}[15m])) > 2
+          labels:
+            severity: warning
+        - alert: FernFeedRefreshFailureRatioHigh
+          annotations:
+            summary: Many Fern feed refreshes are failing.
+            description: '{{ $value | humanizePercentage }} of feed refresh attempts failed over the last 15 minutes.'
+          expr: |
+            fern:feed_refresh_failures:ratio15m > 0.10
+              and on ()
+            sum(increase(fern_feed_refreshes_total{outcome!="skipped"}[15m])) >= 20
+          for: 15m
+          labels:
+            severity: warning
+
+    - name: fern.assets
+      rules:
+        - alert: FernAssetStorageUnhealthy
+          annotations:
+            summary: Fern asset storage is failing its health probe.
+            description: Asset caching is enabled but at least one replica's write/delete probe has failed for 5 minutes.
+          expr: max(fern_asset_storage_enabled) == 1 and on () min(fern_asset_storage_healthy) == 0
+          for: 5m
+          labels:
+            severity: warning
+        - alert: FernAssetStorageProbeStale
+          annotations:
+            summary: Fern asset storage probe has not succeeded recently.
+            description: Asset caching is enabled but at least one replica has not had a successful storage probe for over 3 minutes.
+          expr: max(fern_asset_storage_enabled) == 1 and on () time() - min(fern_asset_storage_last_success_timestamp_seconds) > 180
+          for: 5m
+          labels:
+            severity: warning
+
+    - name: fern.billing
+      rules:
+        - alert: FernPaddleWebhookStuck
+          annotations:
+            summary: A Paddle webhook event has not been applied.
+            description: The oldest unprocessed Paddle event is {{ $value | humanizeDuration }} old, so a payment, renewal, or cancellation has not reached a user's plan. Replay or dismiss it on the admin portal's Paddle events page.
+          expr: max(fern_paddle_webhook_oldest_unprocessed_age_seconds) > 900
+          labels:
+            severity: critical
+
+    - name: fern.product
+      # Product signals change slowly; long lookbacks need not run every 30s.
+      interval: 10m
+      rules:
+        # Fires when users_total never rose above its value 5 days ago. Net
+        # changes can hide a signup behind an account deletion.
+        - alert: FernNoNewSignups
+          annotations:
+            summary: No new Fern sign-ups in 5 days.
+            description: The registered user count has not increased in the last 5 days.
+          expr: max(max_over_time(fern_users_total[5d])) <= max(fern_users_total offset 5d)
+          labels:
+            severity: info
+        - alert: FernActiveUsersDropped
+          annotations:
+            summary: Fern daily active users halved.
+            description: Users active in the last 24h dropped to {{ $value }}, under half of the count a day earlier.
+          expr: |
+            max(fern_active_users{window="24h"}) < 0.5 * max(fern_active_users{window="24h"} offset 1d)
+              and on ()
+            max(fern_active_users{window="24h"} offset 1d) >= 10
+          for: 1h
+          labels:
+            severity: info
