@@ -21,6 +21,57 @@ spec:
               /
             sum(rate(fern_feed_refreshes_total{outcome!="skipped"}[15m]))
 
+    # Refresh SLO: 99% of scheduled refreshes start within 60s of the feed's
+    # next_fetch_after. Backoff and per-site deferrals move next_fetch_after,
+    # so they do not count as lateness. The histogram is per worker replica,
+    # so it is summed. The denominator is filtered to > 0 so a window with no
+    # scheduled refreshes records nothing instead of NaN.
+    - name: fern.slo
+      rules:
+        - record: fern:feed_refresh_schedule_delay:good_ratio_rate5m
+          expr: |
+            sum(rate(fern_feed_refresh_schedule_delay_seconds_bucket{le="60"}[5m]))
+              /
+            (sum(rate(fern_feed_refresh_schedule_delay_seconds_count[5m])) > 0)
+        - record: fern:feed_refresh_schedule_delay:good_ratio_rate30m
+          expr: |
+            sum(rate(fern_feed_refresh_schedule_delay_seconds_bucket{le="60"}[30m]))
+              /
+            (sum(rate(fern_feed_refresh_schedule_delay_seconds_count[30m])) > 0)
+        - record: fern:feed_refresh_schedule_delay:good_ratio_rate1h
+          expr: |
+            sum(rate(fern_feed_refresh_schedule_delay_seconds_bucket{le="60"}[1h]))
+              /
+            (sum(rate(fern_feed_refresh_schedule_delay_seconds_count[1h])) > 0)
+        - record: fern:feed_refresh_schedule_delay:good_ratio_rate6h
+          expr: |
+            sum(rate(fern_feed_refresh_schedule_delay_seconds_bucket{le="60"}[6h]))
+              /
+            (sum(rate(fern_feed_refresh_schedule_delay_seconds_count[6h])) > 0)
+        # Multi-window burn-rate alerts against a 1% error budget. A stalled
+        # scheduler records no observations, so FernFeedSchedulerBehind
+        # covers that case instead.
+        - alert: FernFeedRefreshSLOFastBurn
+          annotations:
+            summary: Fern feed refreshes are burning the refresh SLO error budget fast.
+            description: '{{ $value | humanizePercentage }} of scheduled feed refreshes in the last hour started more than 60s after they were due (objective is at most 1%).'
+          expr: |
+            (1 - fern:feed_refresh_schedule_delay:good_ratio_rate1h) > (14.4 * 0.01)
+              and
+            (1 - fern:feed_refresh_schedule_delay:good_ratio_rate5m) > (14.4 * 0.01)
+          labels:
+            severity: critical
+        - alert: FernFeedRefreshSLOSlowBurn
+          annotations:
+            summary: Fern feed refreshes are burning the refresh SLO error budget.
+            description: '{{ $value | humanizePercentage }} of scheduled feed refreshes in the last 6 hours started more than 60s after they were due (objective is at most 1%).'
+          expr: |
+            (1 - fern:feed_refresh_schedule_delay:good_ratio_rate6h) > (6 * 0.01)
+              and
+            (1 - fern:feed_refresh_schedule_delay:good_ratio_rate30m) > (6 * 0.01)
+          labels:
+            severity: warning
+
     - name: fern.monitoring
       rules:
         # The shared TargetDown alert covers targets whose scrapes fail; this
@@ -49,14 +100,6 @@ spec:
 
     - name: fern.feeds
       rules:
-        - alert: FernFeedRefreshSLAViolated
-          annotations:
-            summary: Feeds are missing their refresh SLA.
-            description: '{{ $value }} SLA-eligible feeds have had no refresh attempt within the SLA target.'
-          expr: max(fern_feed_refresh_sla_violating_feeds) > 0
-          for: 5m
-          labels:
-            severity: critical
         - alert: FernFeedPollerStalled
           annotations:
             summary: The Fern feed poller has stopped.
@@ -65,12 +108,14 @@ spec:
           for: 2m
           labels:
             severity: critical
+        # Catches a stalled scheduler, which records no schedule-delay
+        # observations and so cannot trip the refresh SLO alerts.
         - alert: FernFeedSchedulerBehind
           annotations:
             summary: Fern's feed scheduler is falling behind.
             description: The most overdue feed is {{ $value | humanizeDuration }} past its scheduled fetch time.
-          expr: max(fern_feed_refresh_max_overdue_seconds) > 60
-          for: 10m
+          expr: max(fern_feed_refresh_max_overdue_seconds) > 120
+          for: 5m
           labels:
             severity: warning
         - alert: FernFeedPollerFailing
