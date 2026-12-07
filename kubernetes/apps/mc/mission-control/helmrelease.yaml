@@ -29,6 +29,17 @@ spec:
   postRenderers:
     - kustomize:
         patches:
+          # Keep chart-generated secrets on uninstall so a reinstall reuses them.
+          - target:
+              kind: Secret
+              name: ^(kratos|mission-control-admin-password|incident-commander-postgrest-jwt)$
+            patch: |-
+              apiVersion: v1
+              kind: Secret
+              metadata:
+                name: not-used
+                annotations:
+                  helm.sh/resource-policy: keep
           - target:
               group: apps
               version: v1
