@@ -11,7 +11,10 @@ resources:
   - immich
   - kube-system
   - kyverno
-  - mc
+  # Paused: uninstalls Mission Control and the demo app. The mc namespace,
+  # the chart's kept secrets and the databases on lake remain; uncomment to
+  # reinstall against them.
+  # - mc
   - media
   - monitoring
   - music
