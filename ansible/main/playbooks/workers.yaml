@@ -45,6 +45,18 @@
         state: present
         sysctl_file: /etc/sysctl.d/99-k8s.conf
 
+    # With Ubuntu's default of 1, kernel 7.0.0-41+ stacks containers under
+    # `cri-containerd.apparmor.d//&unconfined`, and k3s's containerd profile
+    # then denies signals inside the container (postgres can't checkpoint).
+    # Revert to 1 once k3s ships a containerd with the stacked-peer rule:
+    # https://github.com/adityathebe/homelab/issues/1064
+    - name: 'stop apparmor stacking container profiles onto unconfined'
+      sysctl:
+        name: kernel.apparmor_restrict_unprivileged_unconfined
+        value: 0
+        state: present
+        sysctl_file: /etc/sysctl.d/99-k8s.conf
+
     - name: 'disable multipath service (conflicts with longhorn)'
       systemd:
         name: multipathd
