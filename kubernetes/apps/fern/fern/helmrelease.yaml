@@ -108,7 +108,7 @@ spec:
             env:
               JEV_API_URL: https://openrouter.ai/api/v1/systemone
               TTS_PROVIDER: kokoro
-              TTS_ENDPOINT: http://10.99.99.175:8880/v1
+              TTS_ENDPOINT: http://10.99.99.176:8880/v1
               TZ: ${TZ}
             envFrom:
               - secretRef:
