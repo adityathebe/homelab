@@ -31,7 +31,7 @@ spec:
         !(
           (object.metadata.namespace == 'storage' && (
             ['csi-attacher', 'csi-provisioner', 'csi-resizer', 'csi-snapshotter', 'engine-image-', 'instance-manager-',
-             'longhorn-csi-plugin', 'longhorn-manager', 'share-manager-'].exists(p, object.metadata.name.startsWith(p)) ||
+             'longhorn-csi-plugin', 'longhorn-manager', 'longhorn-pre-upgrade-', 'share-manager-'].exists(p, object.metadata.name.startsWith(p)) ||
             'longhorn.io/managed-by' in object.metadata.?labels.orValue({}))) ||
           (object.metadata.namespace == 'kube-system' &&
             ['kube-vip', 'intel-gpu-resource-driver-kubelet-plugin'].exists(p, object.metadata.name.startsWith(p))) ||

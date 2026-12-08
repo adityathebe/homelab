@@ -86,9 +86,11 @@ spec:
                 template:
                   spec:
                     containers:
+                      # The chart runs this container privileged, and Kubernetes rejects
+                      # allowPrivilegeEscalation: false on a privileged container, so only
+                      # drop capabilities. Kyverno excludes its pods instead.
                       - name: longhorn-pre-upgrade
                         securityContext:
-                          allowPrivilegeEscalation: false
                           capabilities:
                             drop:
                               - ALL
