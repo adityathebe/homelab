@@ -5,6 +5,5 @@ buildMetadata: [originAnnotations]
 resources:
   - immich
   - lake
-  - cnpg-backup-store.sops.yaml
   - cnpg-superuser.sops.yaml
   - cnpg-versitygw-backup.sops.yaml
