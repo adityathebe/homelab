@@ -77,10 +77,11 @@ _Beelink mini PCs & TrueNAS server_
 
 # Setting it up
 
-1. Create flux namespace and the necessary sops secret
+1. Put the age private key at sops's default path, then create the flux namespace and the sops secret
 
 ```bash
-export SOPS_AGE_KEY_FILE='<path-to-key.txt>'
+mkdir -p ~/Library/Application\ Support/sops/age
+cp <path-to-key.txt> ~/Library/Application\ Support/sops/age/keys.txt
 
 make bootstrap0
 ```

@@ -2,10 +2,10 @@ terraform-cloudflare:
 	cd terraform/cloudflare && terraform apply
 
 terraform-sops-encrypt:
-	cd terraform/cloudflare && sops --encrypt --age $$(cat $$SOPS_AGE_KEY_FILE | grep -oP "public key: \K(.*)") --unencrypted-regex '^(kind)$$' --in-place ./secret.sops.yaml
+	sops --encrypt --in-place terraform/cloudflare/secret.sops.yaml
 
 terraform-sops-decrypt:
-	cd terraform/cloudflare && sops --decrypt --age $$(cat $$SOPS_AGE_KEY_FILE | grep -oP "public key: \K(.*)") --unencrypted-regex '^(kind)$$' --in-place ./secret.sops.yaml
+	sops --decrypt --in-place terraform/cloudflare/secret.sops.yaml
 
 precommit:
 	pre-commit install --install-hooks
@@ -18,7 +18,7 @@ precommit-update:
 bootstrap0:
 	kubectl create ns flux-system
 
-	cat $$SOPS_AGE_KEY_FILE | kubectl create secret generic sops-age \
+	cat "$$HOME/Library/Application Support/sops/age/keys.txt" | kubectl create secret generic sops-age \
 		--namespace=flux-system \
 		--from-file=age.agekey=/dev/stdin
 
