@@ -17,11 +17,12 @@ spec:
   imageRepositoryRef:
     name: fern
   # Releases also push X.Y tags, which semver parsing would tie with X.Y.0.
+  # Pre-releases (X.Y.Z-rc.N) are tracked too; the -0 in the range admits them.
   filterTags:
-    pattern: '^\d+\.\d+\.\d+$'
+    pattern: '^\d+\.\d+\.\d+(-rc\.\d+)?$'
   policy:
     semver:
-      range: '>=0.0.0'
+      range: '>=0.0.0-0'
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageUpdateAutomation
