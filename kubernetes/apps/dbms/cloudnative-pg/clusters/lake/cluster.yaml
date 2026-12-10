@@ -71,7 +71,8 @@ spec:
     retentionPolicy: 30d
     barmanObjectStore:
       destinationPath: 's3://lake-cnpg-backup/'
-      endpointURL: https://${CF_ACCOUNT_ID}.r2.cloudflarestorage.com
+      # versitygw on the Ugreen NAS
+      endpointURL: http://10.99.99.151:7070
       # Note: serverName version needs to be incremented
       # when recovering from an existing cnpg cluster
       serverName: lake-v1
@@ -83,8 +84,8 @@ spec:
         maxParallel: 8
       s3Credentials:
         accessKeyId:
-          name: cnpg-backup-store
+          name: cnpg-versitygw-backup
           key: ACCESS_KEY_ID
         secretAccessKey:
-          name: cnpg-backup-store
+          name: cnpg-versitygw-backup
           key: ACCESS_SECRET_KEY
