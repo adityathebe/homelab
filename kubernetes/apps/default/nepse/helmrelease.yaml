@@ -28,7 +28,7 @@ spec:
           nepse:
             image:
               repository: ghcr.io/adityathebe/nepse
-              tag: 0.92.0 # {"$imagepolicy": "default:nepse:tag"}
+              tag: 0.93.0 # {"$imagepolicy": "default:nepse:tag"}
               pullPolicy: Always
             env:
               BACKUP_PATH: /data/backups
