@@ -5,10 +5,9 @@ kind: PrometheusRule
 metadata:
   name: fern
 spec:
-  # Severity: critical pages, warning needs a look soon, info is a product
-  # signal. Gauges read from the shared database are identical on every
-  # replica, so they are aggregated with max/min; per-replica counters are
-  # summed.
+  # Severity: critical pages, warning needs a look soon. Gauges read from the
+  # shared database are identical on every replica, so they are aggregated
+  # with max/min; per-replica counters are summed.
   groups:
     - name: fern.recording
       rules:
@@ -165,28 +164,3 @@ spec:
           expr: max(fern_paddle_webhook_oldest_unprocessed_age_seconds) > 900
           labels:
             severity: critical
-
-    - name: fern.product
-      # Product signals change slowly; long lookbacks need not run every 30s.
-      interval: 10m
-      rules:
-        # Fires when users_total never rose above its value 5 days ago. Net
-        # changes can hide a signup behind an account deletion.
-        - alert: FernNoNewSignups
-          annotations:
-            summary: No new Fern sign-ups in 5 days.
-            description: The registered user count has not increased in the last 5 days.
-          expr: max(max_over_time(fern_users_total[5d])) <= max(fern_users_total offset 5d)
-          labels:
-            severity: info
-        - alert: FernActiveUsersDropped
-          annotations:
-            summary: Fern daily active users halved.
-            description: Users active in the last 24h dropped to {{ $value }}, under half of the count a day earlier.
-          expr: |
-            max(fern_active_users{window="24h"}) < 0.5 * max(fern_active_users{window="24h"} offset 1d)
-              and on ()
-            max(fern_active_users{window="24h"} offset 1d) >= 10
-          for: 1h
-          labels:
-            severity: info

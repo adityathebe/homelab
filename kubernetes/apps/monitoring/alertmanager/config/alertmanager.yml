@@ -11,6 +11,9 @@ route:
     - receiver: 'null'
       matchers:
         - alertname = "Watchdog"
+    - receiver: 'null'
+      matchers:
+        - severity = "info"
     - receiver: 'discord'
 
 receivers:
