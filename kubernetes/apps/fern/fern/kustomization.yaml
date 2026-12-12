@@ -10,5 +10,6 @@ resources:
   - app-secret.sops.yaml
   - admin-secret.sops.yaml
   - paddle-secret.sops.yaml
+  - token-encryption-secret.sops.yaml
   - ghcr-pull.sops.yaml
   - amp-orb-rbac.yaml
