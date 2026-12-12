@@ -7,9 +7,12 @@ source:
         - DefinitelyTyped
 
 destination:
-  local:
-    - path: '/data/github-backups'
+  s3:
+    # versitygw on the Ugreen NAS
+    - endpoint: 10.99.99.151:7070
+      usessl: false
+      region: us-east-1
+      bucket: github-backups # gickup does not create the bucket
+      accesskey: S3_ACCESS_KEY_ID # read from these env vars
+      secretkey: S3_SECRET_ACCESS_KEY
       structured: true
-      bare: false
-      mirror: true
-      lfs: false # Too slow and always fails with "exit status 128"

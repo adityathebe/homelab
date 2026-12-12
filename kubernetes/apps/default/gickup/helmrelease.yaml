@@ -46,6 +46,16 @@ spec:
                   secretKeyRef:
                     name: gickup-github-token
                     key: token
+              - name: S3_ACCESS_KEY_ID
+                valueFrom:
+                  secretKeyRef:
+                    name: cnpg-versitygw-backup
+                    key: ACCESS_KEY_ID
+              - name: S3_SECRET_ACCESS_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: cnpg-versitygw-backup
+                    key: ACCESS_SECRET_KEY
             resources:
               requests:
                 memory: '256Mi'
@@ -74,11 +84,6 @@ spec:
         name: gickup-config
         globalMounts:
           - path: /config
-      data:
-        enabled: true
-        existingClaim: gickup
-        globalMounts:
-          - path: /data
       tmp:
         type: emptyDir
         globalMounts:

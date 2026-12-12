@@ -67,7 +67,7 @@ TrueNAS Scale acts as a backup server only.
 | -------------------------- | ---------------------- | -------------------------------------------------------------------- |
 | Application PVCs           | Longhorn               | Default distributed block storage for most app data/config volumes.  |
 | Local/single-replica PVCs  | Longhorn variants      | `longhorn-local` and `longhorn-single` for selected workloads.       |
-| Shared RWX PVCs            | SMB CSI                | Used for shared volumes such as Immich libraries and Gickup backups. |
+| Shared RWX PVCs            | SMB CSI                | Used for shared volumes such as Immich libraries.                    |
 | Media/music library mounts | Direct NFS pod volumes | Used by media/music apps against Ugreen NAS `10.99.99.151`.          |
 
 There is no NFS `StorageClass` in the cluster. NFS is still used directly in selected HelmReleases for media paths such as `/volume2/media`, `/volume2/media/movies`, `/volume2/media/shows`, and `/volume2/media/music`.
