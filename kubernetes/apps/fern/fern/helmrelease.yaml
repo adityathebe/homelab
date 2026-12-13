@@ -106,9 +106,6 @@ spec:
                   # /readyz pings Postgres with a 2s timeout.
                   timeoutSeconds: 3
             env:
-              JEV_API_URL: https://openrouter.ai/api/v1/systemone
-              TTS_PROVIDER: kokoro
-              TTS_ENDPOINT: http://10.99.99.176:8880/v1
               TZ: ${TZ}
             envFrom:
               - secretRef:
@@ -148,7 +145,6 @@ spec:
             command:
               - /worker
             env:
-              JEV_API_URL: https://openrouter.ai/api/v1/systemone
               TZ: ${TZ}
             envFrom:
               - secretRef:
