@@ -107,6 +107,9 @@ spec:
                   timeoutSeconds: 3
             env:
               TZ: ${TZ}
+              # Disable Turnstile on staging by overriding both keys from envFrom.
+              TURNSTILE_SITE_KEY: ""
+              TURNSTILE_SECRET_KEY: ""
             envFrom:
               - secretRef:
                   name: fern
