@@ -45,13 +45,15 @@ spec:
 
   managed:
     roles:
-      # Read-only access for Amp orbs of the fern project.
+      # Fern orbs retain their original login name. The pg_hba rules above
+      # restrict network access because the data roles are cluster-wide.
       - name: amp_fern_readonly
         ensure: present
         login: true
         connectionLimit: 5
         inRoles:
           - pg_read_all_data
+          - pg_write_all_data
           - pg_read_all_stats
         passwordSecret:
           name: lake-amp-fern-readonly
