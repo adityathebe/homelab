@@ -171,6 +171,7 @@ spec:
         jobList:
           - '{"name":"r2", "isGroup":true}'
     defaultSettings:
+      concurrentAutomaticEngineUpgradePerNodeLimit: 1
       defaultReplicaCount: '1'
       defaultLonghornStaticStorageClass: longhorn
       autoCleanupSystemGeneratedSnapshot: true
