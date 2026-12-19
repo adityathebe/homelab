@@ -49,8 +49,7 @@ spec:
         containers:
           app:
             image:
-              # renovate: datasource=github-releases depName=immich-app/immich
-              repository: ghcr.io/immich-app/immich-server
+              repository: docker.io/altran1502/immich-server
               tag: v3.4.3
             env:
               TZ: ${TZ}
@@ -170,7 +169,7 @@ spec:
               MPLCONFIGDIR: /cache/matplotlib-config
               ORT_DISABLE_TELEMETRY: '1'
             image:
-              repository: ghcr.io/immich-app/immich-machine-learning
+              repository: docker.io/altran1502/immich-machine-learning
               tag: v3.4.3@sha256:a8a8c972335745250e80b45d4bbaa5f011c3d66f17729f4ecb0ce9147d07525d
             resources:
               limits:
