@@ -159,6 +159,7 @@ spec:
       # Set explicitly so longhorn-driver-deployer doesn't spawn its
       # discover-proc-kubelet-cmdline pod, which Kyverno's drop-all-capabilities rejects.
       kubeletRootDir: /var/lib/kubelet
+      podAntiAffinityPreset: hard
       attacherReplicaCount: 2
       provisionerReplicaCount: 2
       resizerReplicaCount: 2
