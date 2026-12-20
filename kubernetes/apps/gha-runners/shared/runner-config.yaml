@@ -1,0 +1,123 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gha-runner-config
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
+data:
+  values.yaml: |
+    githubConfigSecret: gha-runners-github-app
+    scaleSetLabels: [homelab]
+    minRunners: 0
+    maxRunners: 1
+    controllerServiceAccount:
+      namespace: gha-runner-controller
+      name: gha-runner-controller
+    listenerTemplate:
+      spec:
+        containers:
+          - name: listener
+            securityContext:
+              runAsNonRoot: true
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+              seccompProfile:
+                type: RuntimeDefault
+            resources:
+              requests: {cpu: 10m, memory: 32Mi}
+              limits: {memory: 128Mi}
+    template:
+      spec:
+        serviceAccountName: gha-runner-no-permission
+        automountServiceAccountToken: false
+        enableServiceLinks: false
+        dnsPolicy: None
+        dnsConfig:
+          nameservers: [1.1.1.1, 1.0.0.1]
+        nodeSelector:
+          kubernetes.io/arch: amd64
+        securityContext:
+          runAsNonRoot: true
+          fsGroup: 1000
+          fsGroupChangePolicy: OnRootMismatch
+          seccompProfile:
+            type: RuntimeDefault
+        initContainers:
+          # The runner writes registration data beside run.sh. Only the copy is writable.
+          - name: prepare-runner
+            image: &runner ghcr.io/actions/actions-runner:2.339.1@sha256:f27b6b17cac3d21c17d5c04f785d5230fae2f5d728c1aecb2038bbcf2ad3eae7
+            command: [bash, -ec]
+            args:
+              - |
+                cp -R /home/runner/. /runner/
+                curl -fsSL --retry 3 https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz -o /runner/gh.tgz
+                echo '09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e  /runner/gh.tgz' | sha256sum -c -
+                tar -xzf /runner/gh.tgz -C /runner --strip-components=2 gh_2.108.0_linux_amd64/bin/gh
+                rm /runner/gh.tgz
+            securityContext: &runnerSecurity
+              runAsUser: 1001
+              runAsGroup: 1000
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+            volumeMounts:
+              - {name: home, mountPath: /runner}
+          # Native sidecar: the daemon dies with the job, only its cache survives.
+          - name: buildkit
+            restartPolicy: Always
+            image: moby/buildkit:v0.35.2-rootless@sha256:83f3a1e84f8265f38f0713eaabf30c5b1426a47a6a259fa67ef6eda60e6b0f90
+            args:
+              - --addr=unix:///socket/buildkitd.sock
+              - --oci-worker-no-process-sandbox
+              - --oci-worker-gc-keepstorage=2000,3000,16000
+            startupProbe:
+              exec:
+                command: [buildctl, --addr, unix:///socket/buildkitd.sock, debug, workers]
+              periodSeconds: 2
+              failureThreshold: 30
+            securityContext:
+              runAsUser: 1000
+              runAsGroup: 1000
+              readOnlyRootFilesystem: true
+              # RootlessKit's newuidmap/newgidmap helpers set up the user namespace.
+              allowPrivilegeEscalation: true
+              capabilities:
+                drop: [ALL]
+                add: [SETUID, SETGID]
+              seccompProfile:
+                type: Unconfined
+              appArmorProfile:
+                type: Unconfined
+            resources:
+              requests: {cpu: 250m, memory: 128Mi}
+              limits: {cpu: '3', memory: 4Gi}
+            volumeMounts:
+              - {name: socket, mountPath: /socket}
+              - {name: runtime, mountPath: /run/user/1000}
+              - {name: buildkit-tmp, mountPath: /home/user/.local/tmp}
+              - {name: buildkit-cache, mountPath: /home/user/.local/share/buildkit}
+        containers:
+          - name: runner
+            image: *runner
+            command: [/home/runner/run.sh]
+            securityContext: *runnerSecurity
+            env:
+              - name: GOMODCACHE
+                value: /cache/go/mod
+              - name: GOCACHE
+                value: /cache/go/build
+              - name: BUILDKIT_HOST
+                value: unix:///socket/buildkitd.sock
+            resources:
+              requests: {cpu: 100m, memory: 256Mi}
+              limits: {cpu: '2', memory: 2Gi}
+            volumeMounts:
+              - {name: home, mountPath: /home/runner}
+              - {name: home, mountPath: /usr/local/bin/gh, subPath: gh, readOnly: true}
+              - {name: tmp, mountPath: /tmp}
+              - {name: socket, mountPath: /socket, readOnly: true}
+              - {name: go-cache, mountPath: /cache/go}

@@ -8,6 +8,8 @@ resources:
   - fern
   - flux-system
   - forgejo
+  - gha-runner-controller
+  - gha-runners
   - immich
   - kube-system
   - kyverno

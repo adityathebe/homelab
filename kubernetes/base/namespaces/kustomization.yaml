@@ -7,6 +7,8 @@ resources:
   - dbms.yaml
   - fern.yaml
   - forgejo.yaml
+  - gha-runner-controller.yaml
+  - gha-runners.yaml
   - immich.yaml
   - kyverno.yaml
   - mc.yaml
