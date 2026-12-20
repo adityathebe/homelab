@@ -98,6 +98,7 @@ data:
             volumeMounts:
               - {name: socket, mountPath: /socket}
               - {name: runtime, mountPath: /run/user/1000}
+              - {name: buildkit-tmp, mountPath: /tmp}
               - {name: buildkit-tmp, mountPath: /home/user/.local/tmp}
               - {name: buildkit-cache, mountPath: /home/user/.local/share/buildkit}
         containers:
