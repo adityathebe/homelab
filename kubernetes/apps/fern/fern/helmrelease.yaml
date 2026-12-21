@@ -187,6 +187,7 @@ spec:
               - /fern-admin
             env:
               ADMIN_ALLOWED_HOSTS: 'fern-admin.${HOMELAB_DOMAIN}'
+              ADMIN_SESSION_TTL: '720h'
               TZ: ${TZ}
             envFrom:
               - secretRef:
