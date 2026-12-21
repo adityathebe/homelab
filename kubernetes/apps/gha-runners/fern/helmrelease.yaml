@@ -13,6 +13,7 @@ spec:
       name: gha-runner-config
   values:
     githubConfigUrl: https://github.com/adityathebe/fern
+    minRunners: 1
     template:
       spec:
         # Flux replaces lists, so all volumes belong with the repository's claims.
