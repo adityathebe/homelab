@@ -1,0 +1,35 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gha-runner-nepse
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: gha-runner-scale-set
+  valuesFrom:
+    - kind: ConfigMap
+      name: gha-runner-config
+  values:
+    githubConfigUrl: https://github.com/adityathebe/nepse
+    template:
+      spec:
+        # Flux replaces lists, so all volumes belong with the repository's claims.
+        volumes:
+          - name: home
+            emptyDir: {}
+          - name: tmp
+            emptyDir: {}
+          - name: runtime
+            emptyDir: {}
+          - name: buildkit-tmp
+            emptyDir: {}
+          - name: socket
+            emptyDir: {}
+          - name: go-cache
+            persistentVolumeClaim:
+              claimName: nepse-go-cache
+          - name: buildkit-cache
+            persistentVolumeClaim:
+              claimName: nepse-buildkit-cache
