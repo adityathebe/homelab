@@ -31,6 +31,7 @@ data:
               limits: {memory: 128Mi}
     template:
       spec:
+        priorityClassName: application-low
         serviceAccountName: gha-runner-no-permission
         automountServiceAccountToken: false
         enableServiceLinks: false

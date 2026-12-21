@@ -26,6 +26,7 @@ spec:
   uninstall:
     keepHistory: false
   values:
+    priorityClassName: database-critical
     crds:
       create: true
     resources:

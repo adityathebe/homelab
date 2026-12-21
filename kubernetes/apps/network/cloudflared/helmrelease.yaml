@@ -75,6 +75,7 @@ spec:
               limits:
                 memory: 256Mi
         pod:
+          priorityClassName: infrastructure-critical
           securityContext:
             runAsNonRoot: true
             runAsUser: 65534

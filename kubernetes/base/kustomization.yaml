@@ -4,5 +4,6 @@ buildMetadata: [originAnnotations]
 resources:
   - vars
   - namespaces
+  - priority-classes.yaml
   - helmrepositories
   - kustomizations

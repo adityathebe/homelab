@@ -6,6 +6,7 @@ metadata:
   name: lake
 spec:
   instances: 2
+  priorityClassName: database-critical
   imageName: ghcr.io/cloudnative-pg/postgresql:17
   primaryUpdateStrategy: unsupervised
 

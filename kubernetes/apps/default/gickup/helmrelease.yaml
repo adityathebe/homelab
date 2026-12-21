@@ -33,6 +33,7 @@ spec:
           schedule: '0 2 * * *'
           ttlSecondsAfterFinished: 43200
         pod:
+          priorityClassName: application-low
           enableServiceLinks: false
         containers:
           main:

@@ -1,0 +1,21 @@
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: infrastructure-critical
+value: 100000
+description: Networking services that provide access to the cluster and its applications.
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: database-critical
+value: 50000
+description: PostgreSQL instances and their CloudNativePG operator.
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: application-low
+value: -1000
+description: Interruptible workloads that can yield capacity to regular applications.

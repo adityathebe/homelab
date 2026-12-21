@@ -28,6 +28,7 @@ spec:
         annotations:
           reloader.stakater.com/auto: 'true'
         pod:
+          priorityClassName: application-low
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
