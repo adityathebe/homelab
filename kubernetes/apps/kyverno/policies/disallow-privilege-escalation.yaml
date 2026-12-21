@@ -29,8 +29,6 @@ spec:
     - name: exclude
       expression: >-
         !(
-          (object.metadata.namespace == 'storage' && object.metadata.name.startsWith('topolvm-node-') &&
-            object.spec.?serviceAccountName.orValue('') == 'topolvm-node') ||
           (object.metadata.namespace == 'storage' && (
             ['csi-attacher', 'csi-provisioner', 'csi-resizer', 'csi-snapshotter', 'engine-image-', 'instance-manager-',
              'longhorn-csi-plugin', 'longhorn-manager', 'longhorn-pre-upgrade-', 'share-manager-'].exists(p, object.metadata.name.startsWith(p)) ||

@@ -3,4 +3,3 @@ kind: Kustomization
 buildMetadata: [originAnnotations]
 resources:
   - longhorn.yaml
-  - topolvm.yaml

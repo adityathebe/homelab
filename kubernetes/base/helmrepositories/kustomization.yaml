@@ -18,4 +18,3 @@ resources:
   - prometheus-community.yaml
   - stakater.yaml
   - tailscale.yaml
-  - topolvm.yaml
