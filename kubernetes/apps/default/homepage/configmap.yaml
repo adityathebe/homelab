@@ -49,12 +49,6 @@ data:
             href: https://vehicle.${HOMELAB_DOMAIN}
             description: Vehicle maintenance log
 
-        - Radicale:
-            icon: radicale.png
-            namespace: default
-            app: radicale
-            href: https://radicale.${HOMELAB_DOMAIN}
-        
         - Immich:
             icon: immich.png
             href: https://photos.${HOMELAB_DOMAIN}
@@ -66,6 +60,13 @@ data:
               url: https://photos.${HOMELAB_DOMAIN}
               key: {{HOMEPAGE_VAR_IMMICH_KEY}}
               version: 2
+
+        - Reitti:
+            icon: https://raw.githubusercontent.com/dedicatedcode/reitti/v5.14.3/src/main/resources/static/img/logo-128x128.png
+            namespace: reitti
+            app: reitti
+            href: https://reitti.${HOMELAB_DOMAIN}
+            description: Location history
 
         - Forgejo:
             icon: forgejo.png
