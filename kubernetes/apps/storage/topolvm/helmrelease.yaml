@@ -5,6 +5,7 @@ metadata:
   name: topolvm
 spec:
   interval: 30m
+  timeout: 10m
   chart:
     spec:
       chart: topolvm
@@ -27,14 +28,6 @@ spec:
           spare-gb: 1
     node:
       lvmdEmbedded: true
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values: [jhapa, lalitpur]
     storageClasses:
       - name: topolvm
         storageClass:
