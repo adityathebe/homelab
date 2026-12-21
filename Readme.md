@@ -49,31 +49,24 @@ I've used Techno Tim's [k3s-ansible](https://github.com/techno-tim/k3s-ansible) 
 | Server      | Ugreen NAS   |
 | IP          | 10.99.99.151 |
 
-### 4. TrueNAS Scale
+The NAS provides two services to the cluster:
 
-TrueNAS Scale acts as a backup server only.
-
-| Description | Spec                           |
-| ----------- | ------------------------------ |
-| Server      | SONY VAIO - SVE14126CXB (2012) |
-| RAM         | 8GB _(maxed out)_              |
-| CPU         | Intel i5-3210M                 |
-| SSD (os)    | 128GB                          |
-| SSD         | 1TB                            |
+- **File shares:** Kubernetes mounts only movies, TV shows, music, and Immich photos directly from the NAS.
+- **Object storage:** The NAS runs VersityGW in Docker. CloudNativePG and Longhorn write [backups](#kubernetes-backups) through its S3-compatible API, not through file mounts.
 
 ## Kubernetes Storage
 
-| Use case                   | Storage type           | Notes                                                                |
-| -------------------------- | ---------------------- | -------------------------------------------------------------------- |
-| Application PVCs           | Longhorn               | Default distributed block storage for most app data/config volumes.  |
-| Local/single-replica PVCs  | Longhorn variants      | `longhorn-local` and `longhorn-single` for selected workloads.       |
-| Shared RWX PVCs            | SMB CSI                | Used for shared volumes such as Immich libraries.                    |
-| Media/music library mounts | Direct NFS pod volumes | Used by media/music apps against Ugreen NAS `10.99.99.151`.          |
+| Data                         | Storage               | Details                                                      |
+| ---------------------------- | --------------------- | ------------------------------------------------------------ |
+| Application data and config  | Longhorn              | Default distributed block storage for application PVCs.      |
+| Local or single-replica PVCs | Longhorn variants     | `longhorn-local` and `longhorn-single` for selected workloads. |
+| Immich photos                | SMB CSI               | Shared read-write (RWX) volume on the Ugreen NAS.            |
+| Movies, TV shows, and music  | Direct NFS pod volumes | NAS paths under `/volume2/media`, including `movies`, `shows`, and `music`. |
 
-There is no NFS `StorageClass` in the cluster. NFS is still used directly in selected HelmReleases for media paths such as `/volume2/media`, `/volume2/media/movies`, `/volume2/media/shows`, and `/volume2/media/music`.
+The cluster has no NFS `StorageClass`. Media and music apps declare NFS mounts directly in their HelmReleases.
 
-![Server](.github/images/IMG_9856.jpg)
-_Beelink mini PCs & TrueNAS server_
+![Earlier homelab hardware](.github/images/IMG_9856.jpg)
+_Earlier homelab setup, including hardware since retired._
 
 # Setting it up
 
@@ -171,40 +164,19 @@ For a service to be accessible both internally and externally:
 
 There are no Kubernetes `Ingress` resources in this cluster; routing is handled with Gateway API resources (`Gateway`, `HTTPRoute`, and `TCPRoute`) through Envoy Gateway.
 
-# Kubernetes Backup
+# Kubernetes Backups
 
-This homelab implements a comprehensive three-tier backup strategy covering databases, application data, and file systems.
+CloudNativePG and Longhorn use the same S3-compatible endpoint: **VersityGW running in Docker on the Ugreen NAS** (`10.99.99.151:7070`). These backups are local, not off-site copies.
 
-| Type       | Primary          | Cloud         |
-| ---------- | ---------------- | ------------- |
-| PostgreSQL | CNPG Cluster     | Cloudflare R2 |
-| Volumes    | Longhorn Volumes | Cloudflare R2 |
+## PostgreSQL
 
-## Database Backups
+CloudNativePG (CNPG) schedules daily base backups and continuously archives write-ahead logs (WAL) for point-in-time recovery. Each PostgreSQL cluster uses its own S3 bucket and a 30-day retention policy.
 
-- **Tool**: CloudNative-PG (CNPG) operator with Point-in-Time Recovery
-- **Architecture**: 2-replica PostgreSQL clusters for high availability
-- **Backup**: Continuous WAL archiving and base backups to Cloudflare R2
-- **Recovery**: Point-in-Time Recovery (PITR) capability
-- **Covers**: Immich, Movary, Vikunja, Speedtest Tracker
+## Longhorn volumes
 
-## Volume Backups (Longhorn)
+Longhorn takes snapshots every six hours and sends daily, weekly, and monthly backups to the `longhorn` bucket on VersityGW for volumes in the [recurring backup group](kubernetes/apps/storage/longhorn/recurring-jobs.yaml). The group name `r2` is a legacy label, not the backup destination.
 
-- **Tool**: Longhorn volume snapshots and backups
-- **Schedule**: Automated snapshots and backups
-- **Storage**: Longhorn distributed block storage with backups to Cloudflare R2
-- **Covers**: All persistent volumes including SQLite databases, application data, and configuration files
-
-# NAS Backups
-
-- **Tool**: Restic
-- **Schedule**: Daily at 03:00 AM
-- **Storage**: External HDD
-
-### Cloud Sync
-
-- **Tool**: Rclone → Google Drive
-- **Schedule**: Every 2 days at 04:30 AM
+Neither the database nor the volume backups include files mounted directly from the NAS. For example, restoring the Immich database restores its records, not the original photos on the SMB share.
 
 ## Requirements
 
