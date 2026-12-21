@@ -175,6 +175,8 @@ spec:
       defaultReplicaCount: '1'
       defaultLonghornStaticStorageClass: longhorn
       autoCleanupSystemGeneratedSnapshot: true
+      orphanResourceAutoDeletion: replica-data
+      orphanResourceAutoDeletionGracePeriod: 86400 # 24 hours
       snapshotDataIntegrity: enabled
       snapshotDataIntegrityImmediateCheckAfterSnapshotCreation: 'true'
       snapshotDataIntegrityCronjob: '0 4 * * *'
