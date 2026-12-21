@@ -1,0 +1,20 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: reitti
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./kubernetes/apps/reitti
+  targetNamespace: reitti
+  dependsOn:
+    - name: cloudnative-pg
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age

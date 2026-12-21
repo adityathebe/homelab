@@ -16,6 +16,7 @@ resources:
   - monitoring.yaml
   - music.yaml
   - network.yaml
+  - reitti.yaml
   - system.yaml
   - storage.yaml
 buildMetadata: [originAnnotations]

@@ -1,0 +1,119 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: reitti
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.3.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-helm-charts
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      reitti:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: 'true'
+        pod:
+          securityContext:
+            fsGroup: 1000
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+        defaultContainerOptionsStrategy: merge
+        defaultContainerOptions:
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+        containers:
+          app:
+            image:
+              repository: docker.io/dedicatedcode/reitti
+              tag: 5.14.3@sha256:bd2b768ea1401f7bab755fd254144efc77bddb0c80163fe8f1aab13bf9a16939
+            env:
+              ADVERTISE_URI: https://reitti.${HOMELAB_DOMAIN}
+              POSTGIS_HOST: reitti-db-rw
+              POSTGIS_DB: reitti
+              POSTGIS_USER: reitti
+              POSTGIS_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: reitti-db-app
+                    key: password
+              REDIS_HOST: 127.0.0.1
+              TILES_CACHE: ''
+            probes:
+              startup:
+                enabled: true
+                spec:
+                  periodSeconds: 5
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /actuator/health
+                    port: 8080
+                  timeoutSeconds: 5
+              liveness:
+                enabled: true
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+          valkey:
+            image:
+              repository: docker.io/valkey/valkey
+              tag: 9.1.1
+            args: [valkey-server, --bind, 127.0.0.1, --save, '']
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+    service:
+      app:
+        controller: reitti
+        ports:
+          http:
+            port: 8080
+    persistence:
+      data:
+        existingClaim: reitti-data
+        advancedMounts:
+          reitti:
+            app:
+              - path: /data
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          reitti:
+            app:
+              - path: /tmp
+    route:
+      app:
+        hostnames:
+          - reitti.${HOMELAB_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http

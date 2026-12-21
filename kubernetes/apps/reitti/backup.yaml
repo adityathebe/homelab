@@ -1,0 +1,11 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: reitti-backup
+spec:
+  schedule: '0 0 3 * * *'
+  immediate: true
+  cluster:
+    name: reitti-db
+  method: barmanObjectStore

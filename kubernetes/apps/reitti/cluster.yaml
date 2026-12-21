@@ -1,0 +1,54 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: reitti-db
+spec:
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgis:17-3.5
+  affinity:
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                  - saliba
+  bootstrap:
+    initdb:
+      database: reitti
+      owner: reitti
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS postgis;
+        - CREATE EXTENSION IF NOT EXISTS btree_gist;
+  storage:
+    storageClass: longhorn-local
+    size: 8Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  backup:
+    retentionPolicy: 30d
+    barmanObjectStore:
+      destinationPath: s3://reitti-cnpg-backup/
+      endpointURL: http://10.99.99.151:7070
+      serverName: reitti-v1
+      data:
+        compression: bzip2
+        immediateCheckpoint: true
+      wal:
+        compression: bzip2
+        maxParallel: 8
+      s3Credentials:
+        accessKeyId:
+          name: cnpg-versitygw-backup
+          key: ACCESS_KEY_ID
+        secretAccessKey:
+          name: cnpg-versitygw-backup
+          key: ACCESS_SECRET_KEY
