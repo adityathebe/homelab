@@ -29,6 +29,8 @@ spec:
     - name: exclude
       expression: >-
         !(
+          (object.metadata.namespace == 'storage' && object.metadata.name.startsWith('topolvm-node-') &&
+            object.spec.?serviceAccountName.orValue('') == 'topolvm-node') ||
           (object.metadata.namespace == 'storage' &&
             ['engine-image-', 'instance-manager-', 'longhorn-csi-plugin', 'longhorn-manager', 'longhorn-pre-upgrade-', 'share-manager-'].exists(p, object.metadata.name.startsWith(p))) ||
           (object.metadata.namespace == 'kube-system' && object.metadata.name.startsWith('intel-gpu-resource-driver-kubelet-plugin')) ||
