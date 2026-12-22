@@ -226,12 +226,10 @@ data:
               password: {{HOMEPAGE_VAR_QBITTORRENT_PASSWORD}}
               enableLeechProgress: true # optional, defaults to false
 
-        - Movary:
-            icon: https://raw.githubusercontent.com/leepeuker/movary/main/public/images/movary-logo-192x192.png
-            href: https://movary.${HOMELAB_DOMAIN}
-            description: Movies Watched Logs
-            namespace: media
-            app: movary
+        - Watchlog:
+            icon: mdi-movie-open
+            href: https://movies.adityathebe.com
+            description: Film & TV diary
 
   settings.yaml: |
     ---
