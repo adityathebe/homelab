@@ -2,6 +2,9 @@
 source:
   github:
     - user: adityathebe
+      token: GITHUB_TOKEN # read from this env var
+      includeorgs:
+        - adityathebe # skip repos I only collaborate on
       exclude:
         - adityathebe/DefinitelyTyped
         - DefinitelyTyped
