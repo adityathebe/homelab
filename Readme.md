@@ -27,11 +27,13 @@ I've used Techno Tim's [k3s-ansible](https://github.com/techno-tim/k3s-ansible) 
 
 ## Servers
 
-### 1. Proxmox Host
+### 1. Mini PCs
 
-| Hostname | Model        | CPU        | RAM  | Storage    | Proxmox |
-| -------- | ------------ | ---------- | ---- | ---------- | ------- |
-| wilshere | Beelink EQ14 | Intel N150 | 16GB | 500GB NVMe | 9.2.3   |
+| Hostname | Model                | CPU        | RAM  | Storage        | Role              |
+| -------- | -------------------- | ---------- | ---- | -------------- | ----------------- |
+| wilshere | Beelink EQ14         | Intel N150 | 16GB | 500GB NVMe     | Proxmox 9.2.3     |
+| jhapa    | Beelink MINI S13     | Intel N150 | 16GB | 512GB NVMe     | Bare-metal worker |
+| lalitpur | Beelink MINI S12 Pro | Intel N100 | 16GB | 512GB SATA SSD | Bare-metal worker |
 
 ### 2. Kubernetes Nodes
 
