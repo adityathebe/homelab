@@ -67,7 +67,7 @@ spec:
       rootless: true
       registry: code.forgejo.org
       repository: forgejo/forgejo
-      tag: 15.0.2-rootless
+      tag: 15.0.15-rootless
     containerSecurityContext:
       allowPrivilegeEscalation: false
       capabilities:
