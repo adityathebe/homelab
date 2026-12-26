@@ -1,7 +1,7 @@
 ## Canonical Project Information
 
 Read `Readme.md` for current project overview, infrastructure, storage, networking/DNS, backups, setup, and requirements.
-This is a flux managed cluster. Never patch or mutate resources with kubectl.
+This is a flux managed cluster. Never patch or mutate resources with kubectl unless explicitly approved.
 Never expose applications over plain HTTP. Gateway/HTTPRoute backends should bind to HTTPS listeners only; HTTP listeners should be absent or used only for redirects to HTTPS.
 
 ## Project Structure
@@ -61,10 +61,6 @@ Proxmox host
   - vm: arteta (k8s master)
 - lalitpur (bare metal k8s worker)
 - jhapa (bare metal k8s worker)
-
-## Operational Runbooks
-
-- Pod stuck `Terminating`, possible node/runtime reset: `docs/runbooks/pod-stuck-terminating-node-runtime.md`
 
 ## References
 
