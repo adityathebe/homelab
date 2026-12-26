@@ -13,6 +13,7 @@ resources:
   - kyverno.yaml
   - mc.yaml
   - media.yaml
+  - metallb-system.yaml
   - monitoring.yaml
   - music.yaml
   - network.yaml

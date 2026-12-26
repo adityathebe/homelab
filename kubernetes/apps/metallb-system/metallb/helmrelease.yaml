@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: metallb
+  namespace: metallb-system
+spec:
+  interval: 30m
+  timeout: 5m
+  chart:
+    spec:
+      chart: metallb
+      version: 0.16.2
+      sourceRef:
+        kind: HelmRepository
+        name: metallb
+        namespace: flux-system
+  # Retry instead of uninstalling on failure: the CRDs are part of the chart, so
+  # an uninstall would delete the address pool.
+  install:
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+  values:
+    # Only layer 2 is used, so no BGP backend is needed.
+    speaker:
+      frr:
+        enabled: false
+    frrk8s:
+      enabled: false

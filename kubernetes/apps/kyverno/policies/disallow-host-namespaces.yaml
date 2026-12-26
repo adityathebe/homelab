@@ -33,7 +33,7 @@ spec:
         !(
           object.metadata.namespace == 'storage' ||
           (object.metadata.namespace == 'kube-system' && object.metadata.name.startsWith('kube-vip-ds')) ||
-          (object.metadata.namespace == 'metallb-system' && ['speaker', 'metallb-speaker'].exists(p, object.metadata.name.startsWith(p))) ||
+          (object.metadata.namespace == 'metallb-system' && object.metadata.name.startsWith('metallb-speaker')) ||
           (object.metadata.namespace == 'monitoring' && object.metadata.name.startsWith('kube-prometheus-stack-prometheus-node-exporter')) ||
           (object.metadata.namespace == 'network' && ['csi-smb-controller', 'csi-smb-node'].exists(p, object.metadata.name.startsWith(p)))
         )
