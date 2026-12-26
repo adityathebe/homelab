@@ -27,3 +27,5 @@ k3s_server_args:
   - --disable servicelb
   - --disable traefik
   - --disable local-storage
+  # Envoy Gateway installs the Gateway API CRDs it is built for.
+  - --disable gateway-api-crd
