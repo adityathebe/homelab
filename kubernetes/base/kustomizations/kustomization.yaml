@@ -18,6 +18,7 @@ resources:
   # reinstall against them.
   # - mc
   - media
+  - metallb-system
   - monitoring
   - music
   - network
