@@ -145,6 +145,12 @@ data:
             href: http://10.99.99.151:9999
             ping: http://10.99.99.151:9999
             description: Ugreen NAS
+
+        - Backrest:
+            icon: backrest.png
+            href: http://10.99.99.151:9898/
+            ping: http://10.99.99.151:9898/
+            description: Backups
             
     - Media:
         - Jellyfin:
