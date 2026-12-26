@@ -1,0 +1,12 @@
+---
+- name: Wait for the node to be Ready on {{ k3s_version }}
+  ansible.builtin.command: >-
+    /usr/local/bin/k3s kubectl get node {{ ansible_facts['hostname'] }}
+    -o jsonpath='{.status.nodeInfo.kubeletVersion} {.status.conditions[?(@.type=="Ready")].status}'
+  delegate_to: "{{ groups['masters'][0] }}"
+  register: k3s_node
+  until: k3s_node.stdout == k3s_version ~ ' True'
+  retries: 30
+  delay: 10
+  changed_when: false
+  when: not ansible_check_mode

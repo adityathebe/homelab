@@ -1,0 +1,37 @@
+---
+# Derived from https://github.com/timothystewart6/k3s-ansible (Apache-2.0),
+# reduced to what this cluster uses.
+
+# Upgrade one minor version at a time.
+k3s_version: v1.35.12+k3s1
+
+# Address of the API server, announced by kube-vip.
+k3s_api_vip: 10.99.99.222
+kube_vip_version: v1.0.0
+
+k3s_timezone: Asia/Kathmandu
+
+# Override per host in the inventory.
+flannel_iface: eth0
+k3s_node_ip: "{{ ansible_facts[flannel_iface]['ipv4']['address'] }}"
+
+# Disabled for the tailscale operator. Must be removed before 1.36, where a
+# default-on feature depends on it and k3s would refuse to start.
+k3s_feature_gates: PodLevelResources=false
+
+k3s_node_args:
+  - --flannel-iface={{ flannel_iface }}
+  - --node-ip={{ k3s_node_ip }}
+  - --kubelet-arg=feature-gates={{ k3s_feature_gates }}
+
+k3s_server_args:
+  # Use etcd rather than SQLite on a fresh install. Ignored once etcd exists.
+  - --cluster-init
+  - --node-taint node-role.kubernetes.io/master=true:NoSchedule
+  - --tls-san {{ k3s_api_vip }}
+  - --disable servicelb
+  - --disable traefik
+  - --disable local-storage
+  - --kube-apiserver-arg=feature-gates={{ k3s_feature_gates }}
+  - --kube-controller-manager-arg=feature-gates={{ k3s_feature_gates }}
+  - --kube-scheduler-arg=feature-gates={{ k3s_feature_gates }}

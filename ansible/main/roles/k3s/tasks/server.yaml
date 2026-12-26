@@ -1,0 +1,52 @@
+---
+- name: Install k3s
+  ansible.builtin.import_tasks: install.yaml
+
+- name: Create the manifests directory
+  ansible.builtin.file:
+    path: /var/lib/rancher/k3s/server/manifests
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+# k3s applies everything in this directory. kube-vip lives here instead of in
+# Flux because workers join through its address.
+- name: Deploy kube-vip
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /var/lib/rancher/k3s/server/manifests/{{ item }}
+    owner: root
+    group: root
+    mode: '0600'
+  loop:
+    - vip-rbac.yaml
+    - vip.yaml
+
+- name: Write the k3s service
+  ansible.builtin.template:
+    src: k3s.service.j2
+    dest: /etc/systemd/system/k3s.service
+    owner: root
+    group: root
+    mode: '0644'
+  register: k3s_service
+
+- name: Link kubectl and crictl to k3s
+  ansible.builtin.file:
+    src: /usr/local/bin/k3s
+    dest: /usr/local/bin/{{ item }}
+    state: link
+  loop:
+    - kubectl
+    - crictl
+
+- name: Start k3s
+  ansible.builtin.systemd:
+    name: k3s
+    enabled: true
+    daemon_reload: true
+    state: "{{ 'restarted' if k3s_binary is changed or k3s_service is changed else 'started' }}"
+
+- name: Wait for the node to be ready
+  ansible.builtin.import_tasks: wait.yaml

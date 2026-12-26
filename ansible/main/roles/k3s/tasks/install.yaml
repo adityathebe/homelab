@@ -1,0 +1,52 @@
+---
+- name: Read the installed k3s version
+  ansible.builtin.command: /usr/local/bin/k3s --version
+  register: k3s_installed
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Refuse downgrades and skipped minor versions
+  ansible.builtin.assert:
+    that:
+      - target is version(installed, '>=')
+      - target.split('.')[0] == installed.split('.')[0]
+      - target.split('.')[1] | int - installed.split('.')[1] | int <= 1
+    fail_msg: "Cannot go from {{ installed }} to {{ target }}"
+    quiet: true
+  vars:
+    installed: "{{ k3s_installed.stdout | regex_search('v([0-9.]+)', '\\1') | first }}"
+    target: "{{ k3s_version | regex_search('v([0-9.]+)', '\\1') | first }}"
+  when: k3s_installed.rc == 0
+
+- name: Set the timezone
+  community.general.timezone:
+    name: "{{ k3s_timezone }}"
+
+- name: Enable IP forwarding and IPv6 router advertisements
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/99-k3s.conf
+  loop:
+    - { name: net.ipv4.ip_forward, value: "1" }
+    - { name: net.ipv6.conf.all.forwarding, value: "1" }
+    - { name: net.ipv6.conf.all.accept_ra, value: "2" }
+
+- name: Download k3s
+  ansible.builtin.get_url:
+    url: https://github.com/k3s-io/k3s/releases/download/{{ k3s_version }}/k3s
+    checksum: sha256:https://github.com/k3s-io/k3s/releases/download/{{ k3s_version }}/sha256sum-amd64.txt
+    dest: /usr/local/bin/k3s
+    owner: root
+    group: root
+    mode: '0755'
+  register: k3s_binary
+
+- name: Create the k3s config directory
+  ansible.builtin.file:
+    path: /etc/rancher/k3s
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'

@@ -1,3 +1,7 @@
+# Install or upgrade k3s
+k3s:
+	cd main && ansible-playbook playbooks/k3s.yaml
+
 # Setup k8s workers
 workers:
 	cd main && ansible-playbook playbooks/workers.yaml

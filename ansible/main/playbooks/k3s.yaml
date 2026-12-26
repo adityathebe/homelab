@@ -1,0 +1,19 @@
+---
+- hosts: masters
+  become: true
+
+  tasks:
+    - name: Set up the k3s server
+      import_role:
+        name: k3s
+        tasks_from: server
+
+- hosts: workers
+  become: true
+  serial: 1
+
+  tasks:
+    - name: Set up the k3s agent
+      import_role:
+        name: k3s
+        tasks_from: agent

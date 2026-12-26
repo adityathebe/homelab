@@ -3,8 +3,8 @@ arteta
 
 [workers]
 saliba
-jhapa
-lalitpur
+jhapa flannel_iface=enp1s0
+lalitpur flannel_iface=enp1s0
 
 [gpu_workers]
 jhapa

@@ -1,0 +1,42 @@
+---
+- name: Install k3s
+  ansible.builtin.import_tasks: install.yaml
+
+- name: Read the join token from the server
+  ansible.builtin.slurp:
+    src: /var/lib/rancher/k3s/server/node-token
+  delegate_to: "{{ groups['masters'][0] }}"
+  register: k3s_node_token
+  no_log: true
+
+- name: Write the join token
+  ansible.builtin.copy:
+    dest: /etc/rancher/k3s/agent-token
+    content: "{{ k3s_node_token.content | b64decode }}"
+    owner: root
+    group: root
+    mode: '0600'
+  register: k3s_agent_token
+  no_log: true
+  diff: false
+
+- name: Write the k3s service
+  ansible.builtin.template:
+    src: k3s-node.service.j2
+    dest: /etc/systemd/system/k3s-node.service
+    owner: root
+    group: root
+    mode: '0644'
+  register: k3s_service
+  # The unit written by k3s-ansible contains the join token.
+  diff: false
+
+- name: Start k3s
+  ansible.builtin.systemd:
+    name: k3s-node
+    enabled: true
+    daemon_reload: true
+    state: "{{ 'restarted' if k3s_binary is changed or k3s_service is changed or k3s_agent_token is changed else 'started' }}"
+
+- name: Wait for the node to be ready
+  ansible.builtin.import_tasks: wait.yaml
