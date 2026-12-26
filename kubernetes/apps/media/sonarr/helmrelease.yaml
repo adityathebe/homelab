@@ -43,7 +43,7 @@ spec:
           sonarr:
             image:
               repository: ghcr.io/home-operations/sonarr
-              tag: 4.0.17.2967
+              tag: 4.0.20.3012
             env:
               SONARR__APP__INSTANCENAME: Sonarr
               SONARR__LOG__DBENABLED: 'False'
