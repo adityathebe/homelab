@@ -3,7 +3,7 @@
 # reduced to what this cluster uses.
 
 # Upgrade one minor version at a time.
-k3s_version: v1.35.12+k3s1
+k3s_version: v1.36.8+k3s1
 
 # Address of the API server, announced by kube-vip.
 k3s_api_vip: 10.99.99.222
