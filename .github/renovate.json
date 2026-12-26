@@ -22,8 +22,18 @@
   },
   "packageRules": [
     {
+      "description": "Group patch updates into one weekly PR",
       "matchUpdateTypes": ["patch"],
-      "enabled": false
+      "matchPackageNames": ["!/fluxcd/", "!docker.io/valkey/valkey", "!kube-prometheus-stack"],
+      "groupName": "patch updates",
+      "groupSlug": "patch-updates",
+      "schedule": ["* * * * 6"]
+    },
+    {
+      "description": "Wait 7 days for patches. Registries without release timestamps (e.g. GHCR) skip the wait instead of staying pending forever",
+      "matchUpdateTypes": ["patch"],
+      "minimumReleaseAge": "7 days",
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
     {
       "matchManagers": ["terraform"],
