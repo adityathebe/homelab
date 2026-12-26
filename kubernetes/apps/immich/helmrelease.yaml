@@ -50,7 +50,7 @@ spec:
           app:
             image:
               repository: docker.io/altran1502/immich-server
-              tag: v3.4.3
+              tag: v4.0.0
             env:
               TZ: ${TZ}
               IMMICH_MEDIA_LOCATION: /usr/src/app/upload
