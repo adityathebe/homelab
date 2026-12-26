@@ -9,7 +9,7 @@ spec:
   interval: 12h
   url: https://github.com/metallb/metallb
   ref:
-    tag: v0.15.2
+    tag: v0.16.2
   ignore: |
     /*
     !/config
