@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2beta2.json
+#
+# The admin portal for production Fern. Fern itself runs on Fly; only this
+# runs here, against the production database on PlanetScale. It is its own
+# release so that a failure here never blocks a staging upgrade.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: fern-admin-prod
+  namespace: fern
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-helm-charts
+        namespace: flux-system
+  values:
+    defaultPodOptions:
+      # From the fern app in this namespace.
+      imagePullSecrets:
+        - name: ghcr-pull
+    controllers:
+      main:
+        forceRename: '{{ .Release.Name }}'
+        strategy: Recreate
+        containers:
+          fern-admin:
+            image:
+              repository: ghcr.io/adityathebe/fern
+              # Keep at the version running on Fly, and change it after Fly is
+              # deployed: admin refuses to start while the database is missing
+              # a migration it knows. Not updated by Flux, which follows the
+              # pre-releases meant for staging.
+              tag: 0.163.0-rc.111
+            command:
+              - /fern-admin
+            env:
+              ADMIN_ALLOWED_HOSTS: 'fern-admin-prod.${HOMELAB_DOMAIN}'
+              ADMIN_SESSION_TTL: '12h'
+              TZ: ${TZ}
+            envFrom:
+              - secretRef:
+                  name: fern-admin-prod
+            resources:
+              requests:
+                cpu: 25m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+        defaultContainerOptionsStrategy: merge
+        defaultContainerOptions:
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+    service:
+      main:
+        forceRename: '{{ .Release.Name }}'
+        controller: main
+        ports:
+          http:
+            port: 8182
+    persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+    route:
+      main:
+        forceRename: '{{ .Release.Name }}'
+        hostnames:
+          - 'fern-admin-prod.${HOMELAB_DOMAIN}'
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+            backendRefs:
+              - identifier: main
+                port: http
