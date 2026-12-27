@@ -107,6 +107,7 @@ spec:
                   timeoutSeconds: 3
             env:
               TZ: ${TZ}
+              PUBLIC_URL: &publicUrl https://fern.${HOMELAB_DOMAIN}
               # Disable Turnstile on staging by overriding both keys from envFrom.
               TURNSTILE_SITE_KEY: ""
               TURNSTILE_SECRET_KEY: ""
@@ -149,6 +150,7 @@ spec:
               - /worker
             env:
               TZ: ${TZ}
+              PUBLIC_URL: *publicUrl
             envFrom:
               - secretRef:
                   name: fern
@@ -278,13 +280,11 @@ spec:
       main:
         forceRename: '{{ .Release.Name }}'
         hostnames:
-          - '${FERN_DOMAIN}'
+          - 'fern.${HOMELAB_DOMAIN}'
         parentRefs:
           - name: envoy-internal
             namespace: network
             sectionName: https
-          - name: envoy-external
-            namespace: network
         rules:
           # Listen streams TTS audio for minutes; Envoy's 15s default route
           # timeout cut it off.
