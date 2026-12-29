@@ -8,66 +8,54 @@ spec:
   # Severity: critical pages, warning needs a look soon. Gauges read from the
   # shared database are identical on every replica, so they are aggregated
   # with max/min; per-replica counters are summed.
+  #
+  # Every aggregation keeps the environment label, so staging and production
+  # are judged separately and one cannot hide the other. The fern
+  # ServiceMonitor sets environment="staging"; whatever brings production's
+  # metrics here must set environment="production".
   groups:
     - name: fern.recording
       rules:
         - record: fern:feed_refreshes:rate15m
-          expr: sum by (outcome) (rate(fern_feed_refreshes_total[15m]))
+          expr: sum by (environment, outcome) (rate(fern_feed_refreshes_total[15m]))
         # Skipped refreshes made no fetch, so they are not attempts.
         - record: fern:feed_refresh_failures:ratio15m
           expr: |
-            sum(rate(fern_feed_refreshes_total{outcome="failed"}[15m]))
+            sum by (environment) (rate(fern_feed_refreshes_total{outcome="failed"}[15m]))
               /
-            sum(rate(fern_feed_refreshes_total{outcome!="skipped"}[15m]))
+            sum by (environment) (rate(fern_feed_refreshes_total{outcome!="skipped"}[15m]))
 
-    # Refresh SLO: 99% of scheduled refreshes start within 60s of the feed's
-    # next_fetch_after. Backoff and per-site deferrals move next_fetch_after,
-    # so they do not count as lateness. The histogram is per worker replica,
-    # so it is summed. The denominator is filtered to > 0 so a window with no
-    # scheduled refreshes records nothing instead of NaN.
+    # Refresh SLO: 99% of the time, no active feed is more than 120s past its
+    # next_fetch_after. A healthy feed can be about 75s late: up to 30s until
+    # the next scheduler run, then a fetch of up to 45s. Backoff and per-site
+    # deferrals move next_fetch_after, so they do not count as lateness.
     - name: fern.slo
       rules:
-        - record: fern:feed_refresh_schedule_delay:good_ratio_rate5m
-          expr: |
-            sum(rate(fern_feed_refresh_schedule_delay_seconds_bucket{le="60"}[5m]))
-              /
-            (sum(rate(fern_feed_refresh_schedule_delay_seconds_count[5m])) > 0)
-        - record: fern:feed_refresh_schedule_delay:good_ratio_rate30m
-          expr: |
-            sum(rate(fern_feed_refresh_schedule_delay_seconds_bucket{le="60"}[30m]))
-              /
-            (sum(rate(fern_feed_refresh_schedule_delay_seconds_count[30m])) > 0)
-        - record: fern:feed_refresh_schedule_delay:good_ratio_rate1h
-          expr: |
-            sum(rate(fern_feed_refresh_schedule_delay_seconds_bucket{le="60"}[1h]))
-              /
-            (sum(rate(fern_feed_refresh_schedule_delay_seconds_count[1h])) > 0)
-        - record: fern:feed_refresh_schedule_delay:good_ratio_rate6h
-          expr: |
-            sum(rate(fern_feed_refresh_schedule_delay_seconds_bucket{le="60"}[6h]))
-              /
-            (sum(rate(fern_feed_refresh_schedule_delay_seconds_count[6h])) > 0)
-        # Multi-window burn-rate alerts against a 1% error budget. A stalled
-        # scheduler records no observations, so FernFeedSchedulerBehind
-        # covers that case instead.
+        # 1 while the most overdue feed is past the limit, otherwise 0.
+        - record: fern:feed_refresh_late:bool
+          expr: max by (environment) (fern_feed_refresh_max_overdue_seconds) > bool 120
+        # Multi-window burn-rate alerts against a 1% error budget. [1h:1m]
+        # samples once a minute, so the sum is the number of late minutes, and
+        # minutes without data count as on time. An average would instead page
+        # on the first late sample after an outage.
         - alert: FernFeedRefreshSLOFastBurn
           annotations:
-            summary: Fern feed refreshes are burning the refresh SLO error budget fast.
-            description: '{{ $value | humanizePercentage }} of scheduled feed refreshes in the last hour started more than 60s after they were due (objective is at most 1%).'
+            summary: Fern {{ $labels.environment }} feed refreshes are burning the refresh SLO error budget fast.
+            description: 'A feed was more than 2 minutes late for its refresh during {{ $value | printf "%.0f" }} of the last 60 minutes (objective is under 1% of the time).'
           expr: |
-            (1 - fern:feed_refresh_schedule_delay:good_ratio_rate1h) > (14.4 * 0.01)
+            sum_over_time(fern:feed_refresh_late:bool[1h:1m]) > (14.4 * 0.01 * 60)
               and
-            (1 - fern:feed_refresh_schedule_delay:good_ratio_rate5m) > (14.4 * 0.01)
+            sum_over_time(fern:feed_refresh_late:bool[5m:1m]) > (14.4 * 0.01 * 5)
           labels:
             severity: critical
         - alert: FernFeedRefreshSLOSlowBurn
           annotations:
-            summary: Fern feed refreshes are burning the refresh SLO error budget.
-            description: '{{ $value | humanizePercentage }} of scheduled feed refreshes in the last 6 hours started more than 60s after they were due (objective is at most 1%).'
+            summary: Fern {{ $labels.environment }} feed refreshes are burning the refresh SLO error budget.
+            description: 'A feed was more than 2 minutes late for its refresh during {{ $value | printf "%.0f" }} of the last 360 minutes (objective is under 1% of the time).'
           expr: |
-            (1 - fern:feed_refresh_schedule_delay:good_ratio_rate6h) > (6 * 0.01)
+            sum_over_time(fern:feed_refresh_late:bool[6h:1m]) > (6 * 0.01 * 360)
               and
-            (1 - fern:feed_refresh_schedule_delay:good_ratio_rate30m) > (6 * 0.01)
+            sum_over_time(fern:feed_refresh_late:bool[30m:1m]) > (6 * 0.01 * 30)
           labels:
             severity: warning
 
@@ -76,23 +64,24 @@ spec:
         # The shared TargetDown alert covers targets whose scrapes fail; this
         # covers a target that disappeared, such as all pods gone or a
         # ServiceMonitor that selects nothing, which leaves every other Fern
-        # alert silent.
+        # alert silent. It covers staging only: production needs its own once
+        # its metrics are collected here, and would fire until then.
         - alert: FernScrapeTargetMissing
           annotations:
-            summary: Prometheus has no {{ $labels.job }} scrape target.
+            summary: Prometheus has no {{ $labels.environment }} {{ $labels.job }} scrape target.
             description: No {{ $labels.job }} target has been discovered for 10 minutes, so Fern alerts built on its metrics cannot fire. Check the pods and the fern ServiceMonitor.
           expr: |
-            absent(up{namespace="fern",job="fern"})
+            absent(up{environment="staging",namespace="fern",job="fern"})
               or
-            absent(up{namespace="fern",job="fern-worker"})
+            absent(up{environment="staging",namespace="fern",job="fern-worker"})
           for: 10m
           labels:
             severity: critical
         - alert: FernMetricsCollectionFailing
           annotations:
-            summary: Fern cannot read its database metrics.
+            summary: Fern {{ $labels.environment }} cannot read its database metrics.
             description: The scrape-time database query has failed for 10 minutes, so alerts built on database gauges cannot fire.
-          expr: min(fern_metrics_collection_success) == 0
+          expr: min by (environment) (fern_metrics_collection_success) == 0
           for: 10m
           labels:
             severity: warning
@@ -101,37 +90,37 @@ spec:
       rules:
         - alert: FernFeedPollerStalled
           annotations:
-            summary: The Fern feed poller has stopped.
+            summary: The Fern {{ $labels.environment }} feed poller has stopped.
             description: No worker has completed a scheduled poll for {{ $value | humanizeDuration }}, so no feeds are being scheduled for refresh.
-          expr: time() - max(fern_feed_poller_last_success_timestamp_seconds) > 120
+          expr: time() - max by (environment) (fern_feed_poller_last_success_timestamp_seconds) > 120
           for: 2m
           labels:
             severity: critical
-        # Catches a stalled scheduler, which records no schedule-delay
-        # observations and so cannot trip the refresh SLO alerts.
+        # One lasting delay. The refresh SLO alerts add up shorter delays that
+        # keep coming back, and escalate one that goes on.
         - alert: FernFeedSchedulerBehind
           annotations:
-            summary: Fern's feed scheduler is falling behind.
+            summary: Fern's {{ $labels.environment }} feed scheduler is falling behind.
             description: The most overdue feed is {{ $value | humanizeDuration }} past its scheduled fetch time.
-          expr: max(fern_feed_refresh_max_overdue_seconds) > 120
+          expr: max by (environment) (fern_feed_refresh_max_overdue_seconds) > 120
           for: 5m
           labels:
             severity: warning
         - alert: FernFeedPollerFailing
           annotations:
-            summary: Fern feed poller runs are failing.
+            summary: Fern {{ $labels.environment }} feed poller runs are failing.
             description: '{{ $value | printf "%.0f" }} scheduled poller runs failed in the last 15 minutes.'
-          expr: sum(increase(fern_feed_poller_runs_total{outcome="failure"}[15m])) > 2
+          expr: sum by (environment) (increase(fern_feed_poller_runs_total{outcome="failure"}[15m])) > 2
           labels:
             severity: warning
         - alert: FernFeedRefreshFailureRatioHigh
           annotations:
-            summary: Many Fern feed refreshes are failing.
+            summary: Many Fern {{ $labels.environment }} feed refreshes are failing.
             description: '{{ $value | humanizePercentage }} of feed refresh attempts failed over the last 15 minutes.'
           expr: |
             fern:feed_refresh_failures:ratio15m > 0.10
-              and on ()
-            sum(increase(fern_feed_refreshes_total{outcome!="skipped"}[15m])) >= 20
+              and on (environment)
+            sum by (environment) (increase(fern_feed_refreshes_total{outcome!="skipped"}[15m])) >= 20
           for: 15m
           labels:
             severity: warning
@@ -140,17 +129,17 @@ spec:
       rules:
         - alert: FernAssetStorageUnhealthy
           annotations:
-            summary: Fern asset storage is failing its health probe.
+            summary: Fern {{ $labels.environment }} asset storage is failing its health probe.
             description: Asset caching is enabled but at least one replica's write/delete probe has failed for 5 minutes.
-          expr: max(fern_asset_storage_enabled) == 1 and on () min(fern_asset_storage_healthy) == 0
+          expr: max by (environment) (fern_asset_storage_enabled) == 1 and on (environment) min by (environment) (fern_asset_storage_healthy) == 0
           for: 5m
           labels:
             severity: warning
         - alert: FernAssetStorageProbeStale
           annotations:
-            summary: Fern asset storage probe has not succeeded recently.
+            summary: Fern {{ $labels.environment }} asset storage probe has not succeeded recently.
             description: Asset caching is enabled but at least one replica has not had a successful storage probe for over 3 minutes.
-          expr: max(fern_asset_storage_enabled) == 1 and on () time() - min(fern_asset_storage_last_success_timestamp_seconds) > 180
+          expr: max by (environment) (fern_asset_storage_enabled) == 1 and on (environment) time() - min by (environment) (fern_asset_storage_last_success_timestamp_seconds) > 180
           for: 5m
           labels:
             severity: warning
@@ -159,8 +148,8 @@ spec:
       rules:
         - alert: FernPaddleWebhookStuck
           annotations:
-            summary: A Paddle webhook event has not been applied.
+            summary: A {{ $labels.environment }} Paddle webhook event has not been applied.
             description: The oldest unprocessed Paddle event is {{ $value | humanizeDuration }} old, so a payment, renewal, or cancellation has not reached a user's plan. Replay or dismiss it on the admin portal's Paddle events page.
-          expr: max(fern_paddle_webhook_oldest_unprocessed_age_seconds) > 900
+          expr: max by (environment) (fern_paddle_webhook_oldest_unprocessed_age_seconds) > 900
           labels:
             severity: critical
