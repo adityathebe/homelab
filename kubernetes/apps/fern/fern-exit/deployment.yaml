@@ -1,0 +1,108 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fern-exit
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &labels
+      app.kubernetes.io/name: fern-exit
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Native sidecar: install the firewall and establish the tunnel first.
+        - name: wireguard
+          image: docker.io/linuxserver/wireguard:1.0.20260223-r0-ls135@sha256:86067540fddbd991baa16ddb21ece0f51af2fad829ab2221c443d3e6b243bff3
+          # Bypass s6 and wg-quick: use only the image's networking tools.
+          command: [/bin/sh, /etc/fern/wireguard.sh]
+          restartPolicy: Always
+          restartPolicyRules:
+            - action: RestartAllContainers
+              exitCodes:
+                operator: NotIn
+                values: [0]
+          startupProbe:
+            exec:
+              command: [grep, -qw, wg0, /proc/net/if_inet6]
+            periodSeconds: 3
+            failureThreshold: 50
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              add: [NET_ADMIN]
+          volumeMounts:
+            - name: startup
+              mountPath: /etc/fern
+              readOnly: true
+            - name: wireguard
+              mountPath: /run/wireguard
+              readOnly: true
+            - name: listener
+              mountPath: /run/fern
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+      containers:
+        - name: smokescreen
+          image: ghcr.io/stripe/smokescreen:v1.0.1@sha256:e62052a184ce5ef97c32b00a32583fc5376d4ca5d9ec941cf9a4566eef0556e8
+          volumeMounts:
+            - name: listener
+              mountPath: /run/fern
+              readOnly: true
+          args:
+            - --config-file=/run/fern/smokescreen.yaml
+            - --listen-port=4750
+            - --deny-range=10.99.99.0/24
+            - --deny-range=10.42.0.0/16
+            - --deny-range=10.43.0.0/16
+            - --deny-range=fdaa::/16
+            - --deny-range=100.64.0.0/10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+      volumes:
+        - name: startup
+          configMap:
+            name: fern-exit-startup
+        - name: listener
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: wireguard
+          secret:
+            secretName: fern-exit
+            defaultMode: 0440
+            items:
+              - key: config
+                path: wg0.conf

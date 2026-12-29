@@ -4,3 +4,4 @@ buildMetadata: [originAnnotations]
 resources:
   - ./fern.yaml
   - ./fern-admin-prod.yaml
+  - ./fern-exit.yaml

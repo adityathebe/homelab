@@ -22,6 +22,7 @@ terraform.tfstate*
 # Sops
 .decrypted~*
 *.agekey
+fern-exit.conf
 
 terraform/mcp/
 .DS_Store
