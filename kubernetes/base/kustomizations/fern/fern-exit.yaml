@@ -12,6 +12,8 @@ spec:
       app.kubernetes.io/name: *appname
   interval: 10m
   path: ./kubernetes/apps/fern/fern-exit
+  dependsOn:
+    - name: kyverno-policies
   prune: true
   sourceRef:
     kind: GitRepository

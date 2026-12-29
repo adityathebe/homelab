@@ -47,9 +47,17 @@ spec:
         object.spec.?initContainers.orValue([]) +
         object.spec.?ephemeralContainers.orValue([])
   validations:
+    # LinuxServer's WireGuard tools lose NET_ADMIN on exec as a non-root user.
     - expression: >-
         variables.allContainers.all(c,
-          c.?securityContext.?runAsNonRoot.orValue(object.spec.?securityContext.?runAsNonRoot.orValue(false)) == true)
+          c.?securityContext.?runAsNonRoot.orValue(object.spec.?securityContext.?runAsNonRoot.orValue(false)) == true ||
+          (object.metadata.namespace == 'fern' && object.metadata.name.startsWith('fern-exit-') &&
+           c.name == 'wireguard' && c in object.spec.?initContainers.orValue([]) &&
+           c.?restartPolicy.orValue('') == 'Always' &&
+           c.image == 'docker.io/linuxserver/wireguard:1.0.20260223-r0-ls135@sha256:86067540fddbd991baa16ddb21ece0f51af2fad829ab2221c443d3e6b243bff3' &&
+           c.?command.orValue([]) == ['/bin/sh', '/etc/fern/wireguard.sh'] &&
+           c.?securityContext.?readOnlyRootFilesystem.orValue(false) &&
+           c.?securityContext.?capabilities.?add.orValue([]) == ['NET_ADMIN']))
       message: >-
         Running as root is not allowed. Either the field spec.securityContext.runAsNonRoot
         must be set to `true`, or the fields spec.containers[*].securityContext.runAsNonRoot,

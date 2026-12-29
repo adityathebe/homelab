@@ -5,3 +5,7 @@ resources:
   - networkpolicy.yaml
   - secret.sops.yaml
   - deployment.yaml
+configMapGenerator:
+  - name: fern-exit-startup
+    files:
+      - wireguard.sh

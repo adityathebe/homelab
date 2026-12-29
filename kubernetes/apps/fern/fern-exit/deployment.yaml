@@ -16,8 +16,6 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
-      imagePullSecrets:
-        - name: ghcr-pull
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -28,7 +26,9 @@ spec:
       initContainers:
         # Native sidecar: install the firewall and establish the tunnel first.
         - name: wireguard
-          image: ghcr.io/adityathebe/fern-exit-wireguard:1.0.20250521-r1@sha256:64b519a909b5d1137e03befe074ea40d02eedbb9602b441e834d82e73498a484
+          image: docker.io/linuxserver/wireguard:1.0.20260223-r0-ls135@sha256:86067540fddbd991baa16ddb21ece0f51af2fad829ab2221c443d3e6b243bff3
+          # Bypass s6 and wg-quick: use only the image's networking tools.
+          command: [/bin/sh, /etc/fern/wireguard.sh]
           restartPolicy: Always
           restartPolicyRules:
             - action: RestartAllContainers
@@ -41,15 +41,22 @@ spec:
             periodSeconds: 3
             failureThreshold: 50
           securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
               add: [NET_ADMIN]
           volumeMounts:
-            - name: wireguard
-              mountPath: /etc/wireguard
+            - name: startup
+              mountPath: /etc/fern
               readOnly: true
+            - name: wireguard
+              mountPath: /run/wireguard
+              readOnly: true
+            - name: listener
+              mountPath: /run/fern
           resources:
             requests:
               cpu: 5m
@@ -59,15 +66,13 @@ spec:
               memory: 32Mi
       containers:
         - name: smokescreen
-          image: ghcr.io/adityathebe/fern-exit-smokescreen:1.0.1@sha256:1b632c8f7ee8059ef4810d78a029201c5c05fa781bb39299313fd86e07941abb
-          env:
-            - name: WG_ADDRESS
-              valueFrom:
-                secretKeyRef:
-                  name: fern-exit
-                  key: address
+          image: ghcr.io/stripe/smokescreen:v1.0.1@sha256:e62052a184ce5ef97c32b00a32583fc5376d4ca5d9ec941cf9a4566eef0556e8
+          volumeMounts:
+            - name: listener
+              mountPath: /run/fern
+              readOnly: true
           args:
-            - --listen-ip=[$(WG_ADDRESS)]
+            - --config-file=/run/fern/smokescreen.yaml
             - --listen-port=4750
             - --deny-range=10.99.99.0/24
             - --deny-range=10.42.0.0/16
@@ -87,10 +92,17 @@ spec:
               cpu: 250m
               memory: 128Mi
       volumes:
+        - name: startup
+          configMap:
+            name: fern-exit-startup
+        - name: listener
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
         - name: wireguard
           secret:
             secretName: fern-exit
             defaultMode: 0440
             items:
-              - key: wg0.conf
+              - key: config
                 path: wg0.conf

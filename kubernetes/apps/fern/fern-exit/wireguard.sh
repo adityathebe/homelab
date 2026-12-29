@@ -30,18 +30,29 @@ if [ "$(cat /proc/sys/net/ipv6/conf/wg0/disable_ipv6)" != 0 ]; then
     exit 1
 fi
 
-# Do not run wg-quick hooks or echo parser errors containing secret lines.
-config=/etc/wireguard/wg0.conf
-address=$(awk '$1 == "Address" {print $3}' "$config")
-if ! sed '/^Address = /d' "$config" | wg setconf wg0 /dev/stdin 2>/dev/null; then
+# Accept Fly's whole file, but never run wg-quick hooks or change pod DNS.
+# Keep wg's parser errors private because they can include secret lines.
+config=$(readlink -f /run/wireguard/wg0.conf)
+if ! awk -F= '
+    { sub(/#.*/, ""); gsub(/[[:space:]]/, "") }
+    tolower($1) ~ /^(dns|persistentkeepalive)$/ { next }
+    tolower($1) ~ /^(address|allowedips)$/ {
+        split($2, parts, "/")
+        if (NF != 2 || tolower($2) !~ /^fdaa:[0-9a-f:]+\/[0-9]+$/ || parts[2]+0 < 16) exit 1
+        if (tolower($1) == "address") { addresses++; next }
+        ranges++
+    }
+    { print }
+    END {
+        if (addresses != 1 || ranges != 1) exit 1
+        print "PersistentKeepalive = 25"
+    }
+' "$config" | wg setconf wg0 /dev/stdin 2>/dev/null; then
     echo 'Failed to configure WireGuard peer' >&2
     exit 1
 fi
-range=$(wg show wg0 allowed-ips | awk 'NF == 2 && $2 ~ /^fdaa:/ {print $2}')
-if [ -z "$range" ]; then
-    echo 'Expected one Fly IPv6 range' >&2
-    exit 1
-fi
+address=$(awk -F= '{sub(/#.*/, ""); gsub(/[[:space:]]/, "")} tolower($1) == "address" {print $2}' "$config")
+range=$(wg show wg0 allowed-ips | awk 'NF != 2 {exit 1} {print $2} END {if (NR != 1) exit 1}')
 ip link set wg0 mtu 1280 up
 ip -6 route add "$range" dev wg0
 
@@ -52,7 +63,10 @@ while :; do
     now=$(date +%s)
     if [ "$last" -gt 0 ]; then
         if [ "$deadline" -gt 0 ]; then
-            ip -6 address add "$address" dev wg0
+            # Share only the listener address, never the keys. The startup
+            # probe releases Smokescreen once the address is on wg0.
+            printf 'ip: "[%s]"\n' "$(echo "$address" | cut -d/ -f1)" > /run/fern/smokescreen.yaml
+            ip -6 address add "$address" dev wg0 noprefixroute
             echo 'Kernel WireGuard and IPv6 ready on wg0'
             wg show wg0 | grep -E 'latest handshake:|persistent keepalive:'
             deadline=0
