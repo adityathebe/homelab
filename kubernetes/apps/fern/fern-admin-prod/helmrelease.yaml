@@ -36,7 +36,7 @@ spec:
               # deployed: admin refuses to start while the database is missing
               # a migration it knows. Not updated by Flux, which follows the
               # pre-releases meant for staging.
-              tag: 0.163.0-rc.111
+              tag: 0.163.4
             command:
               - /fern-admin
             env:

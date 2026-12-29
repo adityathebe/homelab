@@ -138,7 +138,7 @@ spec:
               drop:
                 - ALL
       worker:
-        replicas: 3
+        replicas: 1
         strategy: Recreate
         containers:
           worker:
