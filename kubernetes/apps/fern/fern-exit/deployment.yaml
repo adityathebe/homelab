@@ -1,0 +1,96 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fern-exit
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &labels
+      app.kubernetes.io/name: fern-exit
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Native sidecar: install the firewall and establish the tunnel first.
+        - name: wireguard
+          image: ghcr.io/adityathebe/fern-exit-wireguard:1.0.20250521-r1@sha256:64b519a909b5d1137e03befe074ea40d02eedbb9602b441e834d82e73498a484
+          restartPolicy: Always
+          restartPolicyRules:
+            - action: RestartAllContainers
+              exitCodes:
+                operator: NotIn
+                values: [0]
+          startupProbe:
+            exec:
+              command: [grep, -qw, wg0, /proc/net/if_inet6]
+            periodSeconds: 3
+            failureThreshold: 50
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              add: [NET_ADMIN]
+          volumeMounts:
+            - name: wireguard
+              mountPath: /etc/wireguard
+              readOnly: true
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+      containers:
+        - name: smokescreen
+          image: ghcr.io/adityathebe/fern-exit-smokescreen:1.0.1@sha256:1b632c8f7ee8059ef4810d78a029201c5c05fa781bb39299313fd86e07941abb
+          env:
+            - name: WG_ADDRESS
+              valueFrom:
+                secretKeyRef:
+                  name: fern-exit
+                  key: address
+          args:
+            - --listen-ip=[$(WG_ADDRESS)]
+            - --listen-port=4750
+            - --deny-range=10.99.99.0/24
+            - --deny-range=10.42.0.0/16
+            - --deny-range=10.43.0.0/16
+            - --deny-range=fdaa::/16
+            - --deny-range=100.64.0.0/10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+      volumes:
+        - name: wireguard
+          secret:
+            secretName: fern-exit
+            defaultMode: 0440
+            items:
+              - key: wg0.conf
+                path: wg0.conf
