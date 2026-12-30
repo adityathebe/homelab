@@ -9,7 +9,6 @@ kind: ScrapeConfig
 metadata:
   name: fern-production
 spec:
-  jobName: fern-production
   scheme: HTTPS
   metricsPath: /prometheus/aditya-thebe/federate
   params:
@@ -32,3 +31,7 @@ spec:
       labels:
         # The fern alert rules evaluate each environment separately.
         environment: production
+  # The cluster's ScrapeConfig CRD predates spec.jobName, so set the label here.
+  relabelings:
+    - targetLabel: job
+      replacement: fern-production
