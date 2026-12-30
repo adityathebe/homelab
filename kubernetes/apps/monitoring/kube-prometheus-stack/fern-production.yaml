@@ -1,0 +1,34 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+#
+# Production Fern runs on Fly, whose managed Prometheus scrapes it. This copies
+# the fern_* series here so that the rules and Discord alerts used for staging
+# cover production too.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: fern-production
+spec:
+  jobName: fern-production
+  scheme: HTTPS
+  metricsPath: /prometheus/aditya-thebe/federate
+  params:
+    match[]:
+      - '{__name__=~"fern_.+",app="fernrss"}'
+  # FlyV1 is Fly's own scheme. The secret holds a read-only token without it.
+  authorization:
+    type: FlyV1
+    credentials:
+      name: fly-metrics-token
+      key: token
+  # The feed poller alert has a 2 minute limit, so copies must not lag much.
+  scrapeInterval: 30s
+  scrapeTimeout: 15s
+  # Keep Fly's instance label, which tells the web and worker machines apart.
+  honorLabels: true
+  staticConfigs:
+    - targets:
+        - api.fly.io
+      labels:
+        # The fern alert rules evaluate each environment separately.
+        environment: production

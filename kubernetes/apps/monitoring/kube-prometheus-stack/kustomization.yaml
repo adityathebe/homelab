@@ -4,5 +4,6 @@ kind: Kustomization
 namespace: monitoring
 resources:
   - ./alerts
+  - ./fern-production.yaml
   - ./helmrelease.yaml
   - ./httproute.yaml

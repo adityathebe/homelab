@@ -11,8 +11,8 @@ spec:
   #
   # Every aggregation keeps the environment label, so staging and production
   # are judged separately and one cannot hide the other. The fern
-  # ServiceMonitor sets environment="staging"; whatever brings production's
-  # metrics here must set environment="production".
+  # ServiceMonitor sets environment="staging", and the fern-production
+  # ScrapeConfig sets environment="production".
   groups:
     - name: fern.recording
       rules:
@@ -64,8 +64,7 @@ spec:
         # The shared TargetDown alert covers targets whose scrapes fail; this
         # covers a target that disappeared, such as all pods gone or a
         # ServiceMonitor that selects nothing, which leaves every other Fern
-        # alert silent. It covers staging only: production needs its own once
-        # its metrics are collected here, and would fire until then.
+        # alert silent. It covers staging only: production has its own below.
         - alert: FernScrapeTargetMissing
           annotations:
             summary: Prometheus has no {{ $labels.environment }} {{ $labels.job }} scrape target.
@@ -74,6 +73,16 @@ spec:
             absent(up{environment="staging",namespace="fern",job="fern"})
               or
             absent(up{environment="staging",namespace="fern",job="fern-worker"})
+          for: 10m
+          labels:
+            severity: critical
+        # Production's metrics are copied from Fly, so a successful copy can
+        # still be empty. That leaves TargetDown and the other alerts silent.
+        - alert: FernProductionMetricsMissing
+          annotations:
+            summary: Prometheus has no production Fern metrics.
+            description: No production Fern metrics have arrived for about 15 minutes, so Fern's production alerts cannot fire. Check that Fern is running on Fly, then the fern-production ScrapeConfig and its Fly token.
+          expr: absent(fern_metrics_collection_success{environment="production"})
           for: 10m
           labels:
             severity: critical
@@ -88,11 +97,15 @@ spec:
 
     - name: fern.feeds
       rules:
+        # Each process starts this gauge at 0, and web pods never poll, so the
+        # current value drops to 0 whenever a deploy replaces the worker.
+        # Looking back an hour keeps the old worker's last poll until the new
+        # one has polled and been scraped.
         - alert: FernFeedPollerStalled
           annotations:
             summary: The Fern {{ $labels.environment }} feed poller has stopped.
             description: No worker has completed a scheduled poll for {{ $value | humanizeDuration }}, so no feeds are being scheduled for refresh.
-          expr: time() - max by (environment) (fern_feed_poller_last_success_timestamp_seconds) > 120
+          expr: time() - max by (environment) (max_over_time(fern_feed_poller_last_success_timestamp_seconds[1h])) > 120
           for: 2m
           labels:
             severity: critical
