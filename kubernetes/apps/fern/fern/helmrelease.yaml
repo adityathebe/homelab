@@ -304,6 +304,22 @@ spec:
             backendRefs:
               - identifier: main
                 port: http
+      # Public through the Cloudflare tunnel, so Paddle's sandbox can deliver
+      # events. Fern verifies Paddle's signature on each one.
+      webhook:
+        hostnames:
+          - 'fern-webhook.${HOMELAB_DOMAIN}'
+        parentRefs:
+          - name: envoy-external
+            namespace: network
+        rules:
+          - matches:
+              - path:
+                  type: Exact
+                  value: /api/v1/billing/paddle/webhook
+            backendRefs:
+              - identifier: main
+                port: http
       admin:
         hostnames:
           - 'fern-admin.${HOMELAB_DOMAIN}'
