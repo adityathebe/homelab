@@ -35,5 +35,12 @@ ingress:
     originRequest:
       httpHostHeader: imageshare.${HOMELAB_DOMAIN}
 
+  # Fern staging: only the Paddle sandbox webhook is public
+  - hostname: fern-webhook.${HOMELAB_DOMAIN}
+    path: ^/api/v1/billing/paddle/webhook$
+    service: http://envoy-external.network.svc.cluster.local
+    originRequest:
+      httpHostHeader: fern-webhook.${HOMELAB_DOMAIN}
+
   # Catch-all
   - service: http_status:503
