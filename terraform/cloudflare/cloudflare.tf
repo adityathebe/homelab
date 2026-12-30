@@ -15,7 +15,7 @@ terraform {
     use_lockfile = true
     encrypt      = true
     key          = "global/s3/cloudflare.tfstate"
-    profile      = "personal"
+    profile      = "terraform"
     region       = "us-east-1"
   }
 }
