@@ -1,0 +1,9 @@
+[Unit]
+Description=Prune unused K3s container images every two days
+
+[Timer]
+OnActiveSec=2d
+OnUnitActiveSec=2d
+
+[Install]
+WantedBy=timers.target

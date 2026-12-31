@@ -40,3 +40,23 @@
 
 - name: Wait for the node to be ready
   ansible.builtin.import_tasks: wait.yaml
+
+- name: Install the k3s image prune units
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: /etc/systemd/system/{{ item }}
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - k3s-image-prune.service
+    - k3s-image-prune.timer
+  register: k3s_prune_units
+
+- name: Enable periodic pruning of unused images
+  ansible.builtin.systemd:
+    name: k3s-image-prune.timer
+    enabled: true
+    daemon_reload: "{{ k3s_prune_units is changed }}"
+    state: "{{ 'restarted' if k3s_prune_units is changed else 'started' }}"
+  when: not ansible_check_mode or k3s_prune_units is not changed

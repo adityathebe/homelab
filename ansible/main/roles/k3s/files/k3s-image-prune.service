@@ -1,0 +1,8 @@
+[Unit]
+Description=Prune unused K3s container images
+After=k3s-node.service
+Requisite=k3s-node.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/k3s crictl rmi --prune
