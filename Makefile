@@ -7,12 +7,10 @@ terraform-sops-encrypt:
 terraform-sops-decrypt:
 	sops --decrypt --in-place terraform/cloudflare/secret.sops.yaml
 
+.PHONY: precommit
 precommit:
-	pre-commit install --install-hooks
-	pre-commit run --all-files
-
-precommit-update:
-	pre-commit autoupdate
+	git config --local core.hooksPath .githooks
+	.githooks/pre-commit --all-files
 
 # The first step to setup flux on the cluster
 bootstrap0:

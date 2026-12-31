@@ -184,8 +184,9 @@ Neither the database nor the volume backups include files mounted directly from 
 
 - sops (secrets management)
 - age (encryption)
-- precommit
 - flux
+
+Run `make precommit` once per clone to enable the native Git hook and check all tracked YAML files for unencrypted Secrets. On each commit, the hook checks only staged YAML using Git, Bash, and `awk`.
 
 ---
 

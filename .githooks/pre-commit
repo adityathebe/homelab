@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+if [[ ${1:-} == --all-files ]]; then
+  git ls-files -z -- '*.yaml' '*.yml'
+else
+  git diff --cached --name-only --diff-filter=ACMRT -z -- '*.yaml' '*.yml'
+fi | {
+  status=0
+  while IFS= read -r -d '' file; do
+    # Read the index so unstaged edits cannot hide a plaintext Secret.
+    if ! git cat-file blob ":$file" | awk '
+      /^---([[:space:]]|$)/ {
+        if (secret && !encrypted && !deleted) bad = 1
+        secret = encrypted = deleted = 0
+      }
+      tolower($0) ~ /^kind:[[:space:]]+["\047]?secret["\047]?([[:space:]]|$)/ { secret = 1 }
+      /ENC\[AES256/ { encrypted = 1 }
+      tolower($0) ~ /^\$patch:[[:space:]]+delete([[:space:]]|$)/ { deleted = 1 }
+      END { exit (bad || (secret && !encrypted && !deleted)) }
+    '; then
+      printf 'Unencrypted Secret or unreadable YAML: %s\n' "$file" >&2
+      status=1
+    fi
+  done
+  exit "$status"
+}
