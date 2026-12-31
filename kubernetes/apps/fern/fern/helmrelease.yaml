@@ -108,6 +108,8 @@ spec:
             env:
               TZ: ${TZ}
               PUBLIC_URL: &publicUrl https://fern.${HOMELAB_DOMAIN}
+              # Show Fern's version in the phone library. Production leaves it out.
+              SHOW_VERSION: "true"
               # Disable Turnstile on staging by overriding both keys from envFrom.
               TURNSTILE_SITE_KEY: ""
               TURNSTILE_SECRET_KEY: ""
