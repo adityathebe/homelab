@@ -36,6 +36,6 @@ spec:
           memory: 256Mi
         limits:
           memory: 1Gi
-      retentionPeriod: 14d
+      retentionPeriod: 30d
       serviceMonitor:
         enabled: true
