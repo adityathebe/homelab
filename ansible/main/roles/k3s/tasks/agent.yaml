@@ -20,6 +20,26 @@
   no_log: true
   diff: false
 
+- name: Create the kubelet configuration directory
+  ansible.builtin.file:
+    path: /var/lib/rancher/k3s/agent/etc/kubelet.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Remove unused container images after 72 hours
+  ansible.builtin.copy:
+    dest: /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/10-image-gc.conf
+    content: |
+      apiVersion: kubelet.config.k8s.io/v1beta1
+      kind: KubeletConfiguration
+      imageMaximumGCAge: 72h
+    owner: root
+    group: root
+    mode: '0600'
+  register: k3s_image_gc
+
 - name: Write the k3s service
   ansible.builtin.template:
     src: k3s-node.service.j2
@@ -36,7 +56,7 @@
     name: k3s-node
     enabled: true
     daemon_reload: true
-    state: "{{ 'restarted' if k3s_binary is changed or k3s_service is changed or k3s_agent_token is changed else 'started' }}"
+    state: "{{ 'restarted' if k3s_binary is changed or k3s_service is changed or k3s_agent_token is changed or k3s_image_gc is changed else 'started' }}"
 
 - name: Wait for the node to be ready
   ansible.builtin.import_tasks: wait.yaml
