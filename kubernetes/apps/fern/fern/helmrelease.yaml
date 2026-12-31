@@ -96,6 +96,8 @@ spec:
               repository: ghcr.io/adityathebe/fern
               tag: 0.163.10-rc.10 # {"$imagepolicy": "fern:fern:tag"}
               pullPolicy: Always
+            args:
+              - web
             probes:
               readiness:
                 enabled: true
@@ -148,8 +150,8 @@ spec:
               repository: ghcr.io/adityathebe/fern
               tag: 0.163.10-rc.10 # {"$imagepolicy": "fern:fern:tag"}
               pullPolicy: Always
-            command:
-              - /worker
+            args:
+              - worker
             env:
               TZ: ${TZ}
               PUBLIC_URL: *publicUrl
