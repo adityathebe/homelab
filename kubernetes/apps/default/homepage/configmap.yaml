@@ -109,7 +109,7 @@ data:
             icon: victoriametrics.png
             namespace: monitoring
             app: victoria-metrics
-            href: https://victoria-metrics.${HOMELAB_DOMAIN}
+            href: https://metrics.${HOMELAB_DOMAIN}
             description: Metrics
             widget:
               type: prometheus
@@ -119,7 +119,7 @@ data:
             icon: victorialogs.png
             namespace: monitoring
             app: victoria-logs
-            href: https://victoria-logs.${HOMELAB_DOMAIN}
+            href: https://logs.${HOMELAB_DOMAIN}
             description: Logs
 
         - Alert Manager:
