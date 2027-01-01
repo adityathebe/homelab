@@ -1468,7 +1468,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by (fetcher) (increase(fern_fetches_total{environment=\"$environment\",outcome=\"blocked\"}[$__interval]))",
+          "expr": "sum by (fetcher) (increase(fern_fetches_total{environment=\"$environment\",outcome=\"blocked\"}[$__interval])) or 0 * sum by (fetcher) (increase(fern_fetches_total{environment=\"$environment\"}[$__interval]))",
           "legendFormat": "{{fetcher}}",
           "refId": "A",
           "range": true,
@@ -1496,7 +1496,8 @@
             },
             "thresholdsStyle": {
               "mode": "off"
-            }
+            },
+            "axisSoftMax": 5
           },
           "noValue": "No data",
           "color": {
@@ -1553,7 +1554,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by (fetcher) (increase(fern_fetches_total{environment=\"$environment\",outcome=\"unreachable\"}[$__interval]))",
+          "expr": "sum by (fetcher) (increase(fern_fetches_total{environment=\"$environment\",outcome=\"unreachable\"}[$__interval])) or 0 * sum by (fetcher) (increase(fern_fetches_total{environment=\"$environment\"}[$__interval]))",
           "legendFormat": "{{fetcher}}",
           "refId": "A",
           "range": true,
@@ -1581,7 +1582,8 @@
             },
             "thresholdsStyle": {
               "mode": "off"
-            }
+            },
+            "axisSoftMax": 5
           },
           "noValue": "No data",
           "color": {
@@ -1791,7 +1793,7 @@
       "id": 22,
       "type": "stat",
       "title": "Homelab exit restarts",
-      "description": "How often its containers restarted in the selected time. They restart when the WireGuard tunnel has been silent for 5 minutes.",
+      "description": "How often the exit restarted in the selected time. Its two containers restart together, so that counts once. They restart when the WireGuard tunnel has been silent for 5 minutes, or cannot connect within 2.",
       "gridPos": {
         "x": 6,
         "y": 31,
@@ -1809,7 +1811,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "round(sum(increase(kube_pod_container_status_restarts_total{namespace=\"fern\",pod=~\"fern-exit-.+\"}[$__range])) + sum(increase(kube_pod_init_container_status_restarts_total{namespace=\"fern\",pod=~\"fern-exit-.+\"}[$__range])))",
+          "expr": "sum(max by (pod) (increase_prometheus({__name__=~\"kube_pod_(init_)?container_status_restarts_total\",namespace=\"fern\",pod=~\"fern-exit-.+\"}[$__range])))",
           "legendFormat": "__auto",
           "refId": "A",
           "range": false,
