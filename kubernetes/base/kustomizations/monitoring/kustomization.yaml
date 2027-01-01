@@ -5,7 +5,8 @@ resources:
   - alertmanager.yaml
   - blackbox-exporter.yaml
   - grafana.yaml
-  - kube-prometheus-stack.yaml
+  - prometheus-operator-crds.yaml
   - speedtest-exporter.yaml
   - victoria-logs.yaml
   - victoria-logs-collector.yaml
+  - victoria-metrics-k8s-stack.yaml
