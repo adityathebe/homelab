@@ -51,7 +51,7 @@ spec:
             type: prometheus
             uid: prometheus
             access: proxy
-            url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+            url: http://vmsingle-victoria-metrics.monitoring.svc.cluster.local:8428
             isDefault: true
           - name: VictoriaLogs
             type: victoriametrics-logs-datasource
@@ -192,10 +192,14 @@ spec:
           revision: 2
           datasource: Prometheus
       prometheus:
-        prometheus:
-          # renovate: depName="Prometheus"
-          gnetId: 19105
-          revision: 9
+        victoriametrics-single-node:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.152.0/dashboards/victoriametrics.json
+          datasource: Prometheus
+        victoriametrics-vmagent:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.152.0/dashboards/vmagent.json
+          datasource: Prometheus
+        victoriametrics-vmalert:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.152.0/dashboards/vmalert.json
           datasource: Prometheus
         blackbox-exporter:
           # renovate: depName="Prometheus Blackbox Exporter"

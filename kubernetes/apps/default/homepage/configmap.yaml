@@ -105,21 +105,21 @@ data:
             href: https://grafana.${HOMELAB_DOMAIN}
             description: Dashboard
 
-        - Prometheus:
-            icon: prometheus.png
+        - Victoria Metrics:
+            icon: victoriametrics.png
             namespace: monitoring
-            app: prometheus
-            href: https://prometheus.${HOMELAB_DOMAIN}
-            description: Prometheus
+            app: vmsingle
+            href: https://metrics.${HOMELAB_DOMAIN}
+            description: Metrics
             widget:
               type: prometheus
-              url: http://prometheus-operated.monitoring.svc:9090
+              url: http://vmagent-victoria-metrics.monitoring.svc.cluster.local:8429
 
         - Victoria Logs:
             icon: victorialogs.png
             namespace: monitoring
             app: victoria-logs
-            href: https://victoria-logs.${HOMELAB_DOMAIN}
+            href: https://logs.${HOMELAB_DOMAIN}
             description: Logs
 
         - Alert Manager:
