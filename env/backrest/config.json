@@ -1,0 +1,392 @@
+{
+  "modno": 58,
+  "instance": "ugreen-nas-4300-plus",
+  "repos": [
+    {
+      "id": "gdrive-action-camera",
+      "uri": "rclone:google-drive-personal:restic-backup/action-camera",
+      "password": "${ACTION_CAMERA_PASSWORD}",
+      "prunePolicy": {
+        "schedule": {
+          "cron": "15 3 2 * *",
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "maxUnusedPercent": 10
+      },
+      "hooks": [
+        {
+          "conditions": [
+            "CONDITION_SNAPSHOT_WARNING"
+          ],
+          "actionDiscord": {
+            "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+            "template": "{{ .Summary }}"
+          }
+        },
+        {
+          "conditions": [
+            "CONDITION_ANY_ERROR"
+          ],
+          "actionDiscord": {
+            "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+            "template": "{{ .Summary }}"
+          }
+        }
+      ],
+      "checkPolicy": {
+        "schedule": {
+          "cron": "15 3 14 * *",
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "readDataSubsetPercent": 5
+      },
+      "commandPrefix": {},
+      "guid": "78ff33e34747f60d88665958983ca121c2b88dc305325b1972eff4846caed543"
+    },
+    {
+      "id": "gdrive-docker-appdata",
+      "uri": "rclone:google-drive-personal:restic-backup/docker-appdata",
+      "password": "${DOCKER_APPDATA_PASSWORD}",
+      "prunePolicy": {
+        "schedule": {
+          "cron": "15 3 12 * *",
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "maxUnusedPercent": 10
+      },
+      "hooks": [
+        {
+          "conditions": [
+            "CONDITION_SNAPSHOT_WARNING"
+          ],
+          "actionDiscord": {
+            "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+            "template": "{{ .Summary }}"
+          }
+        },
+        {
+          "conditions": [
+            "CONDITION_ANY_ERROR"
+          ],
+          "actionDiscord": {
+            "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+            "template": "{{ .Summary }}"
+          }
+        }
+      ],
+      "checkPolicy": {
+        "schedule": {
+          "cron": "15 3 24 * *",
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "readDataSubsetPercent": 2
+      },
+      "commandPrefix": {},
+      "guid": "e232319f37f8fdc3606308288b482578021e67fbbf60c428c0bd464efc2aa8d8",
+      "autoInitialize": true
+    },
+    {
+      "id": "gdrive-family-photos",
+      "uri": "rclone:google-drive-personal:restic-backup/family-photos",
+      "password": "${FAMILY_PHOTOS_PASSWORD}",
+      "prunePolicy": {
+        "schedule": {
+          "cron": "15 3 4 * *",
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "maxUnusedPercent": 5
+      },
+      "hooks": [
+        {
+          "conditions": [
+            "CONDITION_SNAPSHOT_WARNING"
+          ],
+          "actionDiscord": {
+            "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+            "template": "{{ .Summary }}"
+          }
+        },
+        {
+          "conditions": [
+            "CONDITION_ANY_ERROR"
+          ],
+          "actionDiscord": {
+            "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+            "template": "{{ .Summary }}"
+          }
+        }
+      ],
+      "checkPolicy": {
+        "schedule": {
+          "cron": "15 3 16 * *",
+          "clock": "CLOCK_LOCAL"
+        },
+        "readDataSubsetPercent": 2
+      },
+      "commandPrefix": {},
+      "guid": "0b8f9c63fa0a168c90e55eb1b4c857ef2c37391903f6ef2154834ab1733c0f87"
+    },
+    {
+      "id": "gdrive-music",
+      "uri": "rclone:google-drive-personal:restic-backup/music",
+      "password": "${MUSIC_PASSWORD}",
+      "prunePolicy": {
+        "schedule": {
+          "cron": "15 3 6 * *",
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "maxUnusedPercent": 5
+      },
+      "hooks": [
+        {
+          "conditions": [
+            "CONDITION_SNAPSHOT_WARNING"
+          ],
+          "actionDiscord": {
+            "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+            "template": "{{ .Summary }}"
+          }
+        },
+        {
+          "conditions": [
+            "CONDITION_ANY_ERROR"
+          ],
+          "actionDiscord": {
+            "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+            "template": "{{ .Summary }}"
+          }
+        }
+      ],
+      "checkPolicy": {
+        "schedule": {
+          "cron": "15 3 18 * *",
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "readDataSubsetPercent": 2
+      },
+      "commandPrefix": {},
+      "guid": "46fa19ebb935a0621390e3bdaaa7a20eeaace6907854d2e6104d0debbea14de4"
+    },
+    {
+      "id": "gdrive-personal",
+      "uri": "rclone:google-drive-personal:restic-backup/aditya",
+      "password": "${PERSONAL_PASSWORD}",
+      "prunePolicy": {
+        "schedule": {
+          "cron": "15 3 10 * *",
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "maxUnusedPercent": 5
+      },
+      "hooks": [
+        {
+          "conditions": [
+            "CONDITION_SNAPSHOT_WARNING"
+          ],
+          "actionDiscord": {
+            "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+            "template": "{{ .Summary }}"
+          }
+        },
+        {
+          "conditions": [
+            "CONDITION_ANY_ERROR"
+          ],
+          "actionDiscord": {
+            "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+            "template": "{{ .Summary }}"
+          }
+        }
+      ],
+      "checkPolicy": {
+        "schedule": {
+          "cron": "15 3 22 * *",
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "readDataSubsetPercent": 2
+      },
+      "commandPrefix": {},
+      "guid": "ba4c40e32199042466ae33ca36bafbacbb919ba7c99e7784e18a8aed8097d1a9"
+    },
+    {
+      "id": "gdrive-photos",
+      "uri": "rclone:google-drive-personal:restic-backup/photos",
+      "password": "${PHOTOS_PASSWORD}",
+      "prunePolicy": {
+        "schedule": {
+          "cron": "15 3 8 * *",
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "maxUnusedPercent": 10
+      },
+      "hooks": [
+        {
+          "conditions": [
+            "CONDITION_SNAPSHOT_WARNING"
+          ],
+          "actionDiscord": {
+            "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+            "template": "{{ .Summary }}"
+          }
+        },
+        {
+          "conditions": [
+            "CONDITION_ANY_ERROR"
+          ],
+          "actionDiscord": {
+            "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+            "template": "{{ .Summary }}"
+          }
+        }
+      ],
+      "checkPolicy": {
+        "schedule": {
+          "cron": "15 3 20 * *",
+          "clock": "CLOCK_LAST_RUN_TIME"
+        },
+        "readDataSubsetPercent": 5
+      },
+      "commandPrefix": {},
+      "guid": "911f827399d5a770d2c08a5bde2ddc29e4aef2bee5143ec141946c9bc3c96c2a"
+    }
+  ],
+  "plans": [
+    {
+      "id": "action-camera-gdrive",
+      "repo": "gdrive-action-camera",
+      "paths": [
+        "/mnt/mega/photos/gopro",
+        "/mnt/mega/photos/insta360"
+      ],
+      "retention": {
+        "policyTimeBucketed": {
+          "daily": 30,
+          "weekly": 7,
+          "monthly": 12,
+          "yearly": 2
+        }
+      },
+      "schedule": {
+        "cron": "30 4 * * 1",
+        "clock": "CLOCK_LOCAL"
+      }
+    },
+    {
+      "id": "aditya-backup-gdrive",
+      "repo": "gdrive-personal",
+      "paths": [
+        "/mnt/mega/aditya"
+      ],
+      "retention": {
+        "policyTimeBucketed": {
+          "daily": 30,
+          "weekly": 7,
+          "monthly": 12,
+          "yearly": 2
+        }
+      },
+      "schedule": {
+        "cron": "15 3 */2 * *",
+        "clock": "CLOCK_LOCAL"
+      }
+    },
+    {
+      "id": "docker-appdata-gdrive",
+      "repo": "gdrive-docker-appdata",
+      "paths": [
+        "/mnt/docker-appdata"
+      ],
+      "excludes": [
+        "/mnt/docker-appdata/backrest/cache",
+        "/mnt/docker-appdata/backrest/tmp"
+      ],
+      "retention": {
+        "policyTimeBucketed": {
+          "daily": 30,
+          "weekly": 7,
+          "monthly": 12,
+          "yearly": 2
+        }
+      },
+      "schedule": {
+        "cron": "30 9 * * *",
+        "clock": "CLOCK_LOCAL"
+      }
+    },
+    {
+      "id": "family-photos-gdrive",
+      "repo": "gdrive-family-photos",
+      "paths": [
+        "/mnt/mega/photos/family"
+      ],
+      "retention": {
+        "policyTimeBucketed": {
+          "daily": 30,
+          "weekly": 7,
+          "monthly": 12,
+          "yearly": 2
+        }
+      },
+      "schedule": {
+        "cron": "30 4 * * 3",
+        "clock": "CLOCK_LOCAL"
+      }
+    },
+    {
+      "id": "music-backup",
+      "repo": "gdrive-music",
+      "paths": [
+        "/music"
+      ],
+      "retention": {
+        "policyTimeBucketed": {
+          "daily": 30,
+          "weekly": 7,
+          "monthly": 12,
+          "yearly": 2
+        }
+      },
+      "schedule": {
+        "cron": "30 4 * * 5",
+        "clock": "CLOCK_LOCAL"
+      }
+    },
+    {
+      "id": "photos-gdrive",
+      "repo": "gdrive-photos",
+      "paths": [
+        "/mnt/mega/photos/immich",
+        "/mnt/mega/photos/libraries"
+      ],
+      "retention": {
+        "policyTimeBucketed": {
+          "daily": 30,
+          "weekly": 7,
+          "monthly": 12,
+          "yearly": 2
+        }
+      },
+      "backup_flags": [
+        "--exclude-file=/mnt/mega/photos/immich/.resticignore"
+      ],
+      "schedule": {
+        "cron": "45 5 */3 * *",
+        "clock": "CLOCK_LOCAL"
+      }
+    }
+  ],
+  "auth": {
+    "users": [
+      {
+        "name": "aditya",
+        "passwordBcrypt": "${BACKREST_PASSWORD_BCRYPT}"
+      }
+    ]
+  },
+  "version": 7,
+  "sync": {
+    "identity": {
+      "keyId": "ed25519.DrdE8_upo895V8EWGXAbr2oPTJzVJsU8KVM7TVnQ3tg"
+    }
+  }
+}
