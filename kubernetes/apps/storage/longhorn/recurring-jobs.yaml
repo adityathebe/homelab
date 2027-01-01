@@ -36,7 +36,7 @@ kind: RecurringJob
 metadata:
   name: monthly-backup
 spec:
-  cron: '0 6 1 * *' # Monthly at 6 AM Nepal Time on the 1st
+  cron: '45 6 1 * *' # Monthly at 6:45 AM Nepal Time on the 1st
   task: backup
   groups:
     - r2
@@ -79,7 +79,7 @@ kind: RecurringJob
 metadata:
   name: fs-trim
 spec:
-  cron: '0 4,16 * * *' # Twice daily at 4 AM and 4 PM Nepal Time
+  cron: '0 11,23 * * *' # Twice daily at 11 AM and 11 PM Nepal Time
   task: filesystem-trim
   groups:
     - r2
