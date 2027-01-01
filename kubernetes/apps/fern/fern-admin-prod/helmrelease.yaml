@@ -36,11 +36,9 @@ spec:
               # deployed: admin refuses to start while the database is missing
               # a migration it knows. Not updated by Flux, which follows the
               # pre-releases meant for staging.
-              tag: 0.163.4
-            # 0.163.4 predates `fern admin`. When raising the tag, replace this
-            # command with `args: [admin]`: newer images have no /fern-admin.
-            command:
-              - /fern-admin
+              tag: 0.163.10
+            args:
+              - admin
             env:
               ADMIN_ALLOWED_HOSTS: 'fern-admin-prod.${HOMELAB_DOMAIN}'
               ADMIN_SESSION_TTL: '12h'
