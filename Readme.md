@@ -51,10 +51,15 @@ I've used Techno Tim's [k3s-ansible](https://github.com/techno-tim/k3s-ansible) 
 | Server      | Ugreen NAS   |
 | IP          | 10.99.99.151 |
 
-The NAS provides two services to the cluster:
+The NAS has four drives across three volumes:
 
-- **File shares:** Kubernetes mounts only movies, TV shows, music, and Immich photos directly from the NAS.
-- **Object storage:** The NAS runs VersityGW in Docker. CloudNativePG and Longhorn write [backups](#kubernetes-backups) through its S3-compatible API, not through file mounts.
+| Volume | Physical drives | Data and workloads |
+| ------ | --------------- | ------------------ |
+| 1 | Drives 1 and 2: two 3.5-inch HDDs, RAID 1 | Personal files, personal backups and photos. Immich accesses its library, external libraries and GoPro photos over SMB through `personal_folder`. |
+| 2 | Drive 3: one 1 TB 2.5-inch HDD | Backups and media. Jellyfin, music apps and download clients access `/volume2/media` over NFS. |
+| 3 | Drive 4: one 1 TB SATA SSD | Docker applications and their data, including the VersityGW buckets for [Kubernetes backups](#kubernetes-backups) and GitHub repositories. |
+
+[Backrest](env/backrest/config.json) runs on Volume 3 but reads personal files and photos from Volume 1 and music from Volume 2. Immich stores photos on Volume 1, while CloudNativePG writes its database backups to Volume 3.
 
 ## Kubernetes Storage
 
@@ -168,7 +173,7 @@ There are no Kubernetes `Ingress` resources in this cluster; routing is handled 
 
 # Kubernetes Backups
 
-CloudNativePG and Longhorn use the same S3-compatible endpoint: **VersityGW running in Docker on the Ugreen NAS** (`10.99.99.151:7070`). These backups are local, not off-site copies.
+CloudNativePG and Longhorn write local backups to **VersityGW on NAS Volume 3** (`10.99.99.151:7070`) through its S3-compatible API. Backrest schedules a separate daily copy of Docker app data to Google Drive at 09:30 NAS local time.
 
 ## PostgreSQL
 
