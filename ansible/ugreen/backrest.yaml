@@ -21,6 +21,59 @@
           - BACKREST_PASSWORD_BCRYPT
           - DISCORD_WEBHOOK_URL
 
+    - name: Ensure only root can access the rclone directory
+      ansible.builtin.file:
+        path: /etc/backrest-rclone
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Check for the live rclone configuration
+      ansible.builtin.stat:
+        path: /etc/backrest-rclone/rclone.conf
+        get_checksum: false
+        get_mime: false
+      register: rclone_conf
+
+    - name: Restore rclone on a new NAS
+      when: not rclone_conf.stat.exists
+      vars:
+        rclone_config: '{{ (rclone_secret.stdout | from_json).RCLONE_CONFIG | default("") }}'
+      block:
+        - name: Decrypt the rclone recovery file on the Ansible controller
+          ansible.builtin.command:
+            argv:
+              - sops
+              - decrypt
+              - --output-type=json
+              - '{{ playbook_dir }}/files/backrest/rclone.sops.yaml'
+          delegate_to: localhost
+          become: false
+          check_mode: false
+          changed_when: false
+          register: rclone_secret
+          no_log: true
+
+        - name: Require the Google Drive remote before restoring rclone
+          ansible.builtin.fail:
+            msg: Add the complete rclone.conf as RCLONE_CONFIG in files/backrest/rclone.sops.yaml using sops edit.
+          when: >-
+            rclone_config is not string or
+            '[google-drive-personal]' not in rclone_config.splitlines() or
+            rclone_config is not search('(?m)^type\s*=\s*drive\s*$')
+
+        - name: Seed rclone.conf without overwriting refreshed OAuth tokens
+          ansible.builtin.copy:
+            content: '{{ rclone_config }}'
+            dest: /etc/backrest-rclone/rclone.conf
+            force: false
+            owner: root
+            group: root
+            mode: '0600'
+          no_log: true
+          diff: false
+
     - name: Ensure the external config directory exists
       ansible.builtin.file:
         path: '{{ backrest_dir }}/config-ext'

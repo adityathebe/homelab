@@ -51,35 +51,60 @@ I've used Techno Tim's [k3s-ansible](https://github.com/techno-tim/k3s-ansible) 
 | Server      | Ugreen NAS   |
 | IP          | 10.99.99.151 |
 
-The NAS has four drives across three volumes:
+The NAS has four SATA drives across three storage pools. **Drive 3 is the SSD in Volume 3; Drive 4 is the HDD in Volume 2.** Use the physical drive number when selecting a drive for a S.M.A.R.T. test.
 
-| Volume | Physical drives | Data and workloads |
-| ------ | --------------- | ------------------ |
+| Storage pool / volume | Physical drives | Data and workloads |
+| --------------------- | --------------- | ------------------ |
 | 1 | Drives 1 and 2: two 8 TB WD Red Plus 3.5-inch HDDs in RAID 1 | Personal files, personal backups and photos. Immich accesses its library, external libraries and GoPro photos over SMB through `personal_folder`. |
-| 2 | Drive 3: one 1 TB 2.5-inch HDD | Backups and media. Jellyfin, music apps and download clients access `/volume2/media` over NFS. |
-| 3 | Drive 4: one 1 TB SATA SSD | Docker applications and their data, including the VersityGW buckets for [Kubernetes backups](#kubernetes-backups) and GitHub repositories. |
+| 2 | Drive 4: one 1 TB 2.5-inch HDD | Backups and media. Jellyfin, music apps and download clients access `/volume2/media` over NFS. |
+| 3 | Drive 3: one 1 TB SATA SSD | Docker applications and their data, including the VersityGW buckets for [Kubernetes backups](#kubernetes-backups) and GitHub repositories. |
 
-[Backrest](ansible/ugreen/files/backrest/config-ext/config.json) runs on Volume 3 but reads personal files and photos from Volume 1 and music from Volume 2. Immich stores photos on Volume 1, while CloudNativePG writes its database backups to Volume 3.
+#### NAS backup schedule
 
-#### Backrest configuration
+All times are Nepal time (`Asia/Kathmandu`). The preferred window for backups that wake the HDDs is **03:00–08:00**. The Immich photo backup still starts at **00:30**. SSD-only jobs can run outside this window.
 
-Encrypt the placeholders in `ansible/ugreen/files/backrest/secret.sops.yaml` with `sops encrypt --in-place` before entering any credentials. Use `sops edit` to transfer the six existing repository passwords, the Backrest login bcrypt hash and the Discord webhook URL from the NAS. Enter the literal values without Compose quoting or doubling dollar signs.
+[Backrest](ansible/ugreen/files/backrest/config-ext/config.json) runs on Volume 3 and copies the following data to Google Drive:
 
-From a machine where `ssh ugreen` works, run `make -C ansible backrest`. The [playbook](ansible/ugreen/backrest.yaml) decrypts the credentials locally, installs `/etc/backrest.env` (`root:root`, `0600`) and copies `docker-compose.yaml` and `config-ext/config.json` to `/volume3/docker-appdata/backrest`. Add `ANSIBLE_ARGS='--check'` to preview changes or `ANSIBLE_ARGS='-K'` if sudo requires a password.
-
-Apply changes in Ugreen Docker. Ansible leaves `/etc/backrest-rclone` and Backrest's writable `config/config.json` untouched.
-
-#### VersityGW configuration
-
-The [VersityGW playbook](ansible/ugreen/versitygw.yaml) decrypts `ansible/ugreen/files/versitygw/secret.sops.yaml` locally with SOPS. Keep the age key on the Ansible controller. If starting with the plaintext placeholders, encrypt the file with `sops encrypt --in-place` before entering any credentials. Use `sops edit` to set `ROOT_ACCESS_KEY` and `ROOT_SECRET_KEY` to the gateway's existing credentials, separate from the AWS client settings in `env/versitygw`.
-
-Run `make -C ansible versitygw` to install `/etc/versitygw.env` (`root:root`, `0600`) and `/volume3/docker-appdata/versitygw/docker-compose.yaml`. Apply the Compose changes in Ugreen Docker. Ansible does not restart the container or modify the bucket data in `./versitygw`.
+| Start | Frequency | Data | Source drives |
+| ----- | --------- | ---- | ------------- |
+| 00:30 | 1st, 4th, 7th, … of each month | Immich photos and external libraries | HDDs 1 and 2 |
+| 03:15 | Odd days of the month | Personal files | HDDs 1 and 2 |
+| 04:30 | Friday | Music | HDD 4 |
+| 06:00 | Monday | Action camera photos and videos | HDDs 1 and 2 |
+| 06:00 | Wednesday | Family photos | HDDs 1 and 2 |
+| 09:30 | Daily | Docker app data, including VersityGW buckets | SSD 3 |
 
 #### S.M.A.R.T. drive tests
 
-The NAS runs a **rapid test every Wednesday at 15:00** and a **full test on the 1st of each month at 18:00** (NAS local time). Both RAID 1 drives run the full test at the same time.
+Ugreen manages these plans under **Storage → Hard Drive → Status test plan**. Each drive has its own monthly full test so the RAID 1 drives no longer start their scans together.
 
-The drives scan their surfaces internally, so they can stay busy overnight even when the NAS reports little filesystem I/O. On January 1, 2027, both drives reported 40% progress at 22:08, just over four hours into the full test. To check when a test started, open **Logs → Current Log → Event Log** and search for the drive name.
+| Plan | Drives | Test | Schedule | First run |
+| ---- | ------ | ---- | -------- | --------- |
+| `Rapid All` | All four | Rapid | Wednesday at 05:30 | 2027-01-06 |
+| `Full HDD 1` | HDD 1 | Full | 2nd of each month at 01:30 | 2027-02-02 |
+| `FULL HDD 2` | HDD 2 | Full | 14th of each month at 01:30 | 2027-02-14 |
+| `Full HDD 4` | HDD 4 | Full | 20th of each month at 01:30 | 2027-02-20 |
+| `Full SSD 3` | SSD 3 | Full | 26th of each month at 10:00 | 2027-02-26 |
+
+Full HDD tests start before the backup window and can continue past 08:00. The drives scan internally, so they can stay busy even when the NAS reports little filesystem I/O. On January 1, 2027, both 8 TB drives reported 40% progress after 4 hours and 8 minutes. To check when a test started, open **Logs → Current Log → Event Log** and search for the drive name.
+
+#### Backrest configuration
+
+Use `sops edit ansible/ugreen/files/backrest/secret.sops.yaml` to update the six repository passwords, the Backrest login bcrypt hash and the Discord webhook URL. Enter the literal values without Compose quoting or doubling dollar signs.
+
+All six repositories use the `google-drive-personal` rclone remote. Its config lives outside the Docker app data backup. Run `sops edit ansible/ugreen/files/backrest/rclone.sops.yaml` and replace `CHANGE_ME` under `RCLONE_CONFIG: |` with the entire contents of `/etc/backrest-rclone/rclone.conf`, indenting every line by two spaces. Include the `[google-drive-personal]` header and the token. Refresh this encrypted copy after reauthorizing Google Drive.
+
+From a machine where `ssh ugreen` works, run `make -C ansible backrest ANSIBLE_ARGS='-K'`. Enter the NAS sudo password at the `BECOME password` prompt. Use `ANSIBLE_ARGS='-K --check'` to preview changes. The [playbook](ansible/ugreen/backrest.yaml) decrypts the credentials locally, installs `/etc/backrest.env` (`root:root`, `0600`) and copies `docker-compose.yaml` and `config-ext/config.json` to `/volume3/docker-appdata/backrest`.
+
+Ansible creates `/etc/backrest-rclone` (`root:root`, `0700`) and restores `rclone.conf` (`root:root`, `0600`) from `RCLONE_CONFIG` **only when the file is missing**. Rclone refreshes OAuth tokens in that file. Ansible never overwrites it or puts `RCLONE_CONFIG` in the container environment.
+
+Apply Compose changes in Ugreen Docker. Ansible leaves Backrest's writable `config/config.json` untouched.
+
+#### VersityGW configuration
+
+The [VersityGW playbook](ansible/ugreen/versitygw.yaml) decrypts the credentials locally with SOPS. Keep the age key on the Ansible controller. Use `sops edit ansible/ugreen/files/versitygw/secret.sops.yaml` to update `ROOT_ACCESS_KEY` and `ROOT_SECRET_KEY`, separate from the AWS client settings in `env/versitygw`.
+
+Run `make -C ansible versitygw ANSIBLE_ARGS='-K'` to install `/etc/versitygw.env` (`root:root`, `0600`) and `/volume3/docker-appdata/versitygw/docker-compose.yaml`. Apply the Compose changes in Ugreen Docker. Ansible does not restart the container or modify the bucket data in `./versitygw`.
 
 ## Kubernetes Storage
 
@@ -193,7 +218,14 @@ There are no Kubernetes `Ingress` resources in this cluster; routing is handled 
 
 # Kubernetes Backups
 
-CloudNativePG and Longhorn write local backups to **VersityGW on NAS Volume 3** (`10.99.99.151:7070`) through its S3-compatible API. Backrest schedules a separate daily copy of Docker app data to Google Drive at 09:30 NAS local time.
+CloudNativePG, Longhorn and Gickup write backups to **VersityGW on NAS Volume 3** (`10.99.99.151:7070`) through its S3-compatible API. These writes go to SSD 3. [Backrest](#nas-backup-schedule) copies the buckets to Google Drive as part of the Docker app data backup.
+
+| Backup | Start (Nepal time) |
+| ------ | ------------------ |
+| GitHub repositories (Gickup) | Daily at 02:00 |
+| Longhorn system | Daily at 03:00 |
+| Longhorn volumes | Daily at 04:00, Saturday at 05:00 and the 1st of each month at 06:45 |
+| PostgreSQL base backups | Daily at 05:47 (Immich), 07:45 (Lake) and 08:45 (Reitti) |
 
 ## PostgreSQL
 
@@ -201,7 +233,7 @@ CloudNativePG (CNPG) schedules daily base backups and continuously archives writ
 
 ## Longhorn volumes
 
-Longhorn takes snapshots every six hours and sends daily, weekly, and monthly backups to the `longhorn` bucket on VersityGW for volumes in the [recurring backup group](kubernetes/apps/storage/longhorn/recurring-jobs.yaml). The group name `r2` is a legacy label, not the backup destination.
+Longhorn sends backups to the `longhorn` bucket on VersityGW for volumes in the [recurring backup group](kubernetes/apps/storage/longhorn/recurring-jobs.yaml). The group name `r2` is a legacy label, not the backup destination. Longhorn also takes local snapshots at 00:00, 06:00, 12:00 and 18:00 and runs filesystem trim at 11:00 and 23:00 on cluster storage.
 
 Neither the database nor the volume backups include files mounted directly from the NAS. For example, restoring the Immich database restores its records, not the original photos on the SMB share.
 
