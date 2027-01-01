@@ -92,6 +92,8 @@ spec:
       spec:
         selectAllByDefault: true
         scrapeInterval: 30s
+        extraArgs:
+          promscrape.maxScrapeSize: "64MB"
         resources:
           requests:
             cpu: 50m
