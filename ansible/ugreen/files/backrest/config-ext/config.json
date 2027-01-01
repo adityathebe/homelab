@@ -1,5 +1,4 @@
 {
-  "modno": 58,
   "instance": "ugreen-nas-4300-plus",
   "repos": [
     {
@@ -267,7 +266,7 @@
         }
       },
       "schedule": {
-        "cron": "30 4 * * 1",
+        "cron": "0 6 * * 1",
         "clock": "CLOCK_LOCAL"
       }
     },
@@ -328,7 +327,7 @@
         }
       },
       "schedule": {
-        "cron": "30 4 * * 3",
+        "cron": "0 6 * * 3",
         "clock": "CLOCK_LOCAL"
       }
     },
@@ -370,7 +369,7 @@
         "--exclude-file=/mnt/mega/photos/immich/.resticignore"
       ],
       "schedule": {
-        "cron": "45 5 */3 * *",
+        "cron": "30 0 */3 * *",
         "clock": "CLOCK_LOCAL"
       }
     }
@@ -382,11 +381,5 @@
         "passwordBcrypt": "${BACKREST_PASSWORD_BCRYPT}"
       }
     ]
-  },
-  "version": 7,
-  "sync": {
-    "identity": {
-      "keyId": "ed25519.DrdE8_upo895V8EWGXAbr2oPTJzVJsU8KVM7TVnQ3tg"
-    }
   }
 }

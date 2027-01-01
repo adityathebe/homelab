@@ -1,0 +1,40 @@
+---
+- name: Decrypt {{ compose_service }} credentials on the Ansible controller
+  ansible.builtin.command:
+    argv:
+      - sops
+      - decrypt
+      - --output-type=json
+      - '{{ playbook_dir }}/files/{{ compose_service }}/secret.sops.yaml'
+  delegate_to: localhost
+  become: false
+  check_mode: false
+  changed_when: false
+  register: decrypted
+  no_log: true
+
+- name: Require all {{ compose_service }} credentials before copying files
+  ansible.builtin.assert:
+    that:
+      - credentials[item] is string
+      - credentials[item] | trim not in ['', 'CHANGE_ME']
+  vars:
+    credentials: '{{ decrypted.stdout | from_json }}'
+  loop: '{{ env_keys }}'
+  no_log: true
+
+- name: Install the root-only {{ compose_service }} environment file
+  ansible.builtin.copy:
+    dest: '/etc/{{ compose_service }}.env'
+    # Escape dollar signs so Compose passes bcrypt hashes and passwords literally.
+    content: |
+      {% for key in env_keys %}
+      {{ key }}={{ credentials[key] | to_json | replace('$', '$$') }}
+      {% endfor %}
+    owner: root
+    group: root
+    mode: '0600'
+  vars:
+    credentials: '{{ decrypted.stdout | from_json }}'
+  no_log: true
+  diff: false

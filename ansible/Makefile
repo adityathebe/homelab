@@ -15,3 +15,9 @@ vms:
 # Example: make cloud-init-template EXTRA_VARS="-e target_host=ramsey"
 cloud-init-template:
 	cd main && ansible-playbook playbooks/proxmox-cloud-init-template.yaml $(EXTRA_VARS)
+
+backrest:
+	cd ugreen && ansible-playbook -i inventory backrest.yaml $(ANSIBLE_ARGS)
+
+versitygw:
+	cd ugreen && ansible-playbook -i inventory versitygw.yaml $(ANSIBLE_ARGS)

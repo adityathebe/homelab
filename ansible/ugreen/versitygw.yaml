@@ -1,0 +1,33 @@
+---
+- name: Install VersityGW files on the Ugreen NAS
+  hosts: ugreen
+  gather_facts: false
+  become: true
+  vars:
+    versitygw_dir: /volume3/docker-appdata/versitygw
+
+  tasks:
+    - name: Install VersityGW credentials
+      ansible.builtin.import_tasks: tasks/compose-env.yaml
+      vars:
+        compose_service: versitygw
+        env_keys:
+          - ROOT_ACCESS_KEY
+          - ROOT_SECRET_KEY
+
+    - name: Ensure the VersityGW Compose directory exists
+      ansible.builtin.file:
+        path: '{{ versitygw_dir }}'
+        state: directory
+        owner: aditya
+        group: admin
+
+    - name: Copy the Compose file for Ugreen Docker
+      ansible.builtin.copy:
+        src: versitygw/docker-compose.yaml
+        dest: '{{ versitygw_dir }}/docker-compose.yaml'
+        owner: aditya
+        group: admin
+        mode: '0644'
+      # The previous Compose file on the NAS contains inline credentials.
+      diff: false

@@ -1,0 +1,12 @@
+services:
+  versitygw:
+    restart: unless-stopped
+    command: 'posix /sink'
+    image: versity/versitygw:v1.5.0
+    env_file: /etc/versitygw.env
+    environment:
+      - VGW_QUIET=true
+    volumes:
+      - './versitygw:/sink'
+    ports:
+      - '7070:7070'

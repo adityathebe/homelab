@@ -1,0 +1,46 @@
+---
+- name: Install Backrest files on the Ugreen NAS
+  hosts: ugreen
+  gather_facts: false
+  become: true
+  vars:
+    backrest_dir: /volume3/docker-appdata/backrest
+
+  tasks:
+    - name: Install Backrest credentials
+      ansible.builtin.import_tasks: tasks/compose-env.yaml
+      vars:
+        compose_service: backrest
+        env_keys:
+          - ACTION_CAMERA_PASSWORD
+          - DOCKER_APPDATA_PASSWORD
+          - FAMILY_PHOTOS_PASSWORD
+          - MUSIC_PASSWORD
+          - PERSONAL_PASSWORD
+          - PHOTOS_PASSWORD
+          - BACKREST_PASSWORD_BCRYPT
+          - DISCORD_WEBHOOK_URL
+
+    - name: Ensure the external config directory exists
+      ansible.builtin.file:
+        path: '{{ backrest_dir }}/config-ext'
+        state: directory
+        owner: aditya
+        group: admin
+
+    - name: Copy the external config without expanding Backrest placeholders
+      ansible.builtin.copy:
+        src: backrest/config-ext/config.json
+        dest: '{{ backrest_dir }}/config-ext/config.json'
+        owner: aditya
+        group: root
+        mode: '0777'
+        validate: python3 -m json.tool %s
+
+    - name: Copy the Compose file for Ugreen Docker
+      ansible.builtin.copy:
+        src: backrest/docker-compose.yaml
+        dest: '{{ backrest_dir }}/docker-compose.yaml'
+        owner: aditya
+        group: admin
+        mode: '0777'

@@ -59,7 +59,21 @@ The NAS has four drives across three volumes:
 | 2 | Drive 3: one 1 TB 2.5-inch HDD | Backups and media. Jellyfin, music apps and download clients access `/volume2/media` over NFS. |
 | 3 | Drive 4: one 1 TB SATA SSD | Docker applications and their data, including the VersityGW buckets for [Kubernetes backups](#kubernetes-backups) and GitHub repositories. |
 
-[Backrest](env/backrest/config.json) runs on Volume 3 but reads personal files and photos from Volume 1 and music from Volume 2. Immich stores photos on Volume 1, while CloudNativePG writes its database backups to Volume 3.
+[Backrest](ansible/ugreen/files/backrest/config-ext/config.json) runs on Volume 3 but reads personal files and photos from Volume 1 and music from Volume 2. Immich stores photos on Volume 1, while CloudNativePG writes its database backups to Volume 3.
+
+#### Backrest configuration
+
+Encrypt the placeholders in `ansible/ugreen/files/backrest/secret.sops.yaml` with `sops encrypt --in-place` before entering any credentials. Use `sops edit` to transfer the six existing repository passwords, the Backrest login bcrypt hash and the Discord webhook URL from the NAS. Enter the literal values without Compose quoting or doubling dollar signs.
+
+From a machine where `ssh ugreen` works, run `make -C ansible backrest`. The [playbook](ansible/ugreen/backrest.yaml) decrypts the credentials locally, installs `/etc/backrest.env` (`root:root`, `0600`) and copies `docker-compose.yaml` and `config-ext/config.json` to `/volume3/docker-appdata/backrest`. Add `ANSIBLE_ARGS='--check'` to preview changes or `ANSIBLE_ARGS='-K'` if sudo requires a password.
+
+Apply changes in Ugreen Docker. Ansible leaves `/etc/backrest-rclone` and Backrest's writable `config/config.json` untouched.
+
+#### VersityGW configuration
+
+The [VersityGW playbook](ansible/ugreen/versitygw.yaml) decrypts `ansible/ugreen/files/versitygw/secret.sops.yaml` locally with SOPS. Keep the age key on the Ansible controller. If starting with the plaintext placeholders, encrypt the file with `sops encrypt --in-place` before entering any credentials. Use `sops edit` to set `ROOT_ACCESS_KEY` and `ROOT_SECRET_KEY` to the gateway's existing credentials, separate from the AWS client settings in `env/versitygw`.
+
+Run `make -C ansible versitygw` to install `/etc/versitygw.env` (`root:root`, `0600`) and `/volume3/docker-appdata/versitygw/docker-compose.yaml`. Apply the Compose changes in Ugreen Docker. Ansible does not restart the container or modify the bucket data in `./versitygw`.
 
 #### S.M.A.R.T. drive tests
 

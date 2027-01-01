@@ -1,0 +1,32 @@
+services:
+  backrest:
+    image: ghcr.io/garethgeorge/backrest:latest
+    container_name: backrest
+    hostname: backrest
+    env_file: /etc/backrest.env
+    volumes:
+      - ./data:/data
+      - ./config:/config
+      - ./config-ext:/config-ext:ro
+      - ./cache:/cache
+      - ./tmp:/tmp
+      # Configs
+      - ./ssh-known-hosts:/root/.ssh/known_hosts
+      - /home/aditya/.ssh/id_ed25519:/home/user/.ssh/id_ed25519:ro
+      - /home/aditya/.ssh/id_ed25519.pub:/home/user/.ssh/id_ed25519.pub:ro
+      - /etc/backrest-rclone:/root/.config/rclone
+      # These are userdata mappings
+      - /volume2/media/music/:/music:ro
+      - /home/aditya/aditya/:/mnt/mega/aditya:ro
+      - /home/aditya/photos/:/mnt/mega/photos:ro
+      - /volume3/docker-appdata/:/mnt/docker-appdata:ro
+    environment:
+      - BACKREST_DATA=/data
+      - BACKREST_CONFIG=/config/config.json
+      - BACKREST_EXTERNAL_CONFIG=/config-ext/config.json
+      - XDG_CACHE_HOME=/cache
+      - TMPDIR=/tmp
+      - TZ=Asia/Kathmandu
+    ports:
+      - "9898:9898"
+    restart: unless-stopped
