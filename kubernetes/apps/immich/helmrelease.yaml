@@ -50,7 +50,7 @@ spec:
           app:
             image:
               repository: docker.io/altran1502/immich-server
-              tag: v4.0.0
+              tag: v4.0.1
             env:
               TZ: ${TZ}
               IMMICH_MEDIA_LOCATION: /usr/src/app/upload
@@ -170,7 +170,7 @@ spec:
               ORT_DISABLE_TELEMETRY: '1'
             image:
               repository: docker.io/altran1502/immich-machine-learning
-              tag: v4.0.0@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87
+              tag: v4.0.1@sha256:0d8d2f2fcb6da353f4b1ed033300f96748b4a22153bea0d7c47f95053637ccc5
             resources:
               limits:
                 memory: 2750Mi
