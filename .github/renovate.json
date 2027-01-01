@@ -24,7 +24,7 @@
     {
       "description": "Group patch updates into one weekly PR",
       "matchUpdateTypes": ["patch"],
-      "matchPackageNames": ["!/fluxcd/", "!docker.io/valkey/valkey", "!victoria-metrics-k8s-stack", "!prometheus-operator-crds"],
+      "matchPackageNames": ["!/fluxcd/", "!docker.io/valkey/valkey", "!ghcr.io/victoriametrics/helm-charts/victoria-metrics-k8s-stack", "!prometheus-operator-crds"],
       "groupName": "patch updates",
       "groupSlug": "patch-updates",
       "schedule": ["* * * * 6"]
@@ -46,7 +46,7 @@
     },
     {
       "description": "Schedule Valkey and VictoriaMetrics stack updates every two months",
-      "matchPackageNames": ["docker.io/valkey/valkey", "victoria-metrics-k8s-stack", "prometheus-operator-crds"],
+      "matchPackageNames": ["docker.io/valkey/valkey", "ghcr.io/victoriametrics/helm-charts/victoria-metrics-k8s-stack", "prometheus-operator-crds"],
       "schedule": ["* * 1 */2 *"]
     }
   ],
