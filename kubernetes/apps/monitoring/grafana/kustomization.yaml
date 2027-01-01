@@ -6,3 +6,13 @@ resources:
   - ./secret.sops.yaml
   - ./helmrelease.yaml
   - ./httproute.yaml
+configMapGenerator:
+  - name: grafana-dashboards-fern
+    files:
+      - ./dashboards/fern.json
+generatorOptions:
+  # The HelmRelease refers to the ConfigMap by this exact name.
+  disableNameSuffixHash: true
+  annotations:
+    # Flux would replace Grafana's own ${...} variables.
+    kustomize.toolkit.fluxcd.io/substitute: disabled

@@ -102,6 +102,17 @@ spec:
             editable: true
             options:
               path: /var/lib/grafana/dashboards/network
+          - name: fern
+            orgId: 1
+            folder: Fern
+            type: file
+            disableDeletion: false
+            editable: true
+            options:
+              path: /var/lib/grafana/dashboards/fern
+    # Dashboards kept in this repo, by provider name. See ./dashboards.
+    dashboardsConfigMaps:
+      fern: grafana-dashboards-fern
     dashboards:
       default:
         node-exporter-full:

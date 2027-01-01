@@ -3,7 +3,7 @@
 #
 # Production Fern runs on Fly, whose managed Prometheus scrapes it. This copies
 # the fern_* series here so that the rules and Discord alerts used for staging
-# cover production too.
+# cover production too, and a few fly_* series for the Fern dashboard.
 apiVersion: monitoring.coreos.com/v1alpha1
 kind: ScrapeConfig
 metadata:
@@ -14,6 +14,9 @@ spec:
   params:
     match[]:
       - '{__name__=~"fern_.+",app="fernrss"}'
+      # Fly's own metrics, for the website and machines panels and the deploy
+      # lines on the Fern dashboard.
+      - '{__name__=~"fly_edge_http_responses_count|fly_edge_http_response_time_seconds_bucket|fly_instance_(info|uptime_seconds|memory_mem_available|memory_mem_total)",app="fernrss"}'
   # FlyV1 is Fly's own scheme. The secret holds a read-only token without it.
   authorization:
     type: FlyV1
