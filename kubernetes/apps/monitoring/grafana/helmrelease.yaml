@@ -193,13 +193,13 @@ spec:
           datasource: Prometheus
       prometheus:
         victoriametrics-single-node:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/dashboards/victoriametrics.json
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.152.0/dashboards/victoriametrics.json
           datasource: Prometheus
         victoriametrics-vmagent:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/dashboards/vmagent.json
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.152.0/dashboards/vmagent.json
           datasource: Prometheus
         victoriametrics-vmalert:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/dashboards/vmalert.json
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/v1.152.0/dashboards/vmalert.json
           datasource: Prometheus
         blackbox-exporter:
           # renovate: depName="Prometheus Blackbox Exporter"

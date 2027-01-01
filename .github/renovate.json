@@ -24,7 +24,7 @@
     {
       "description": "Group patch updates into one weekly PR",
       "matchUpdateTypes": ["patch"],
-      "matchPackageNames": ["!/fluxcd/", "!docker.io/valkey/valkey", "!kube-prometheus-stack"],
+      "matchPackageNames": ["!/fluxcd/", "!docker.io/valkey/valkey", "!victoria-metrics-k8s-stack", "!prometheus-operator-crds"],
       "groupName": "patch updates",
       "groupSlug": "patch-updates",
       "schedule": ["* * * * 6"]
@@ -45,8 +45,8 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Schedule Valkey and kube-prometheus-stack updates every two months",
-      "matchPackageNames": ["docker.io/valkey/valkey", "kube-prometheus-stack"],
+      "description": "Schedule Valkey and VictoriaMetrics stack updates every two months",
+      "matchPackageNames": ["docker.io/valkey/valkey", "victoria-metrics-k8s-stack", "prometheus-operator-crds"],
       "schedule": ["* * 1 */2 *"]
     }
   ],

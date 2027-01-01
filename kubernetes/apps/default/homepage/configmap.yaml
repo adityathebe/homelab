@@ -108,12 +108,12 @@ data:
         - Victoria Metrics:
             icon: victoriametrics.png
             namespace: monitoring
-            app: victoria-metrics
+            app: vmsingle
             href: https://metrics.${HOMELAB_DOMAIN}
             description: Metrics
             widget:
               type: prometheus
-              url: http://vmsingle-victoria-metrics.monitoring.svc.cluster.local:8428
+              url: http://vmagent-victoria-metrics.monitoring.svc.cluster.local:8429
 
         - Victoria Logs:
             icon: victorialogs.png
