@@ -18,12 +18,14 @@ spec:
       rules:
         - record: fern:feed_refreshes:rate15m
           expr: sum by (environment, outcome) (rate(fern_feed_refreshes_total[15m]))
-        # Skipped refreshes made no fetch, so they are not attempts.
+        # Skipped refreshes made no fetch, so they are not attempts. YouTube is
+        # left out because its feeds often all fail together. != "true" also
+        # matches Fern versions that do not set the youtube label yet.
         - record: fern:feed_refresh_failures:ratio15m
           expr: |
-            sum by (environment) (rate(fern_feed_refreshes_total{outcome="failed"}[15m]))
+            sum by (environment) (rate(fern_feed_refreshes_total{outcome="failed",youtube!="true"}[15m]))
               /
-            sum by (environment) (rate(fern_feed_refreshes_total{outcome!="skipped"}[15m]))
+            sum by (environment) (rate(fern_feed_refreshes_total{outcome!="skipped",youtube!="true"}[15m]))
 
     # Refresh SLO: 99% of the time, no active feed is more than 120s past its
     # next_fetch_after. A healthy feed can be about 75s late: up to 30s until
@@ -128,12 +130,12 @@ spec:
             severity: warning
         - alert: FernFeedRefreshFailureRatioHigh
           annotations:
-            summary: Many Fern {{ $labels.environment }} feed refreshes are failing.
-            description: '{{ $value | humanizePercentage }} of feed refresh attempts failed over the last 15 minutes.'
+            summary: Many Fern {{ $labels.environment }} feed refreshes are failing, not counting YouTube.
+            description: '{{ $value | humanizePercentage }} of feed refresh attempts failed over the last 15 minutes, not counting YouTube.'
           expr: |
             fern:feed_refresh_failures:ratio15m > 0.10
               and on (environment)
-            sum by (environment) (increase(fern_feed_refreshes_total{outcome!="skipped"}[15m])) >= 20
+            sum by (environment) (increase(fern_feed_refreshes_total{outcome!="skipped",youtube!="true"}[15m])) >= 20
           for: 15m
           labels:
             severity: warning
