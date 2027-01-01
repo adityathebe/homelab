@@ -53,7 +53,7 @@ spec:
           migrate:
             image:
               repository: ghcr.io/adityathebe/fern
-              tag: 0.164.0-rc.3 # {"$imagepolicy": "fern:fern:tag"}
+              tag: 0.164.0-rc.4 # {"$imagepolicy": "fern:fern:tag"}
               pullPolicy: Always
             args:
               - migrate
@@ -94,7 +94,7 @@ spec:
           fern:
             image:
               repository: ghcr.io/adityathebe/fern
-              tag: 0.164.0-rc.3 # {"$imagepolicy": "fern:fern:tag"}
+              tag: 0.164.0-rc.4 # {"$imagepolicy": "fern:fern:tag"}
               pullPolicy: Always
             args:
               - web
@@ -147,7 +147,7 @@ spec:
           worker:
             image:
               repository: ghcr.io/adityathebe/fern
-              tag: 0.164.0-rc.3 # {"$imagepolicy": "fern:fern:tag"}
+              tag: 0.164.0-rc.4 # {"$imagepolicy": "fern:fern:tag"}
               pullPolicy: Always
             args:
               - worker
@@ -186,7 +186,7 @@ spec:
           fern-admin:
             image:
               repository: ghcr.io/adityathebe/fern
-              tag: 0.164.0-rc.3 # {"$imagepolicy": "fern:fern:tag"}
+              tag: 0.164.0-rc.4 # {"$imagepolicy": "fern:fern:tag"}
               pullPolicy: Always
             args:
               - admin
