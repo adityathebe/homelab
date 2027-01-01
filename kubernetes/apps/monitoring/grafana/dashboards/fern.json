@@ -2090,7 +2090,7 @@
               "mode": "off"
             }
           },
-          "noValue": "Production only",
+          "noValue": "No data",
           "color": {
             "mode": "palette-classic"
           },
@@ -2218,7 +2218,7 @@
               "mode": "off"
             }
           },
-          "noValue": "Production only",
+          "noValue": "No data",
           "color": {
             "mode": "palette-classic"
           },
@@ -2333,7 +2333,7 @@
               "mode": "dashed"
             }
           },
-          "noValue": "Production only",
+          "noValue": "No data",
           "color": {
             "mode": "palette-classic"
           },
