@@ -55,11 +55,17 @@ The NAS has four drives across three volumes:
 
 | Volume | Physical drives | Data and workloads |
 | ------ | --------------- | ------------------ |
-| 1 | Drives 1 and 2: two 3.5-inch HDDs, RAID 1 | Personal files, personal backups and photos. Immich accesses its library, external libraries and GoPro photos over SMB through `personal_folder`. |
+| 1 | Drives 1 and 2: two 8 TB WD Red Plus 3.5-inch HDDs in RAID 1 | Personal files, personal backups and photos. Immich accesses its library, external libraries and GoPro photos over SMB through `personal_folder`. |
 | 2 | Drive 3: one 1 TB 2.5-inch HDD | Backups and media. Jellyfin, music apps and download clients access `/volume2/media` over NFS. |
 | 3 | Drive 4: one 1 TB SATA SSD | Docker applications and their data, including the VersityGW buckets for [Kubernetes backups](#kubernetes-backups) and GitHub repositories. |
 
 [Backrest](env/backrest/config.json) runs on Volume 3 but reads personal files and photos from Volume 1 and music from Volume 2. Immich stores photos on Volume 1, while CloudNativePG writes its database backups to Volume 3.
+
+#### S.M.A.R.T. drive tests
+
+The NAS runs a **rapid test every Wednesday at 15:00** and a **full test on the 1st of each month at 18:00** (NAS local time). Both RAID 1 drives run the full test at the same time.
+
+The drives scan their surfaces internally, so they can stay busy overnight even when the NAS reports little filesystem I/O. On January 1, 2027, both drives reported 40% progress at 22:08, just over four hours into the full test. To check when a test started, open **Logs → Current Log → Event Log** and search for the drive name.
 
 ## Kubernetes Storage
 
