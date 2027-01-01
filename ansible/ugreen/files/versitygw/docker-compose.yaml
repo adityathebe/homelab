@@ -2,7 +2,7 @@ services:
   versitygw:
     restart: unless-stopped
     command: 'posix /sink'
-    image: versity/versitygw:v1.5.0
+    image: versity/versitygw:v1.12.0
     env_file: /etc/versitygw.env
     environment:
       - VGW_QUIET=true
