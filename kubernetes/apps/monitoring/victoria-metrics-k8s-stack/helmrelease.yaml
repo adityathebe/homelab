@@ -70,6 +70,15 @@ spec:
       groups:
         general.rules:
           enabled: false # Custom TargetDown with 10m window lives in alerts/host.yaml
+        # kubeApiServer drops apiserver_request_sli_duration_seconds_bucket to control cardinality
+        kube-apiserver-availability.rules:
+          enabled: false
+        kube-apiserver-burnrate.rules:
+          enabled: false
+        kube-apiserver-histogram.rules:
+          enabled: false
+        kube-apiserver-slos:
+          enabled: false
     vmsingle:
       enabled: true
       spec:
