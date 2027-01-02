@@ -10,7 +10,7 @@ ubuntu:
 	cd main && ansible-playbook playbooks/ubuntu.yaml
 
 vms:
-	cd main && echo "$$ANSIBLE_VAULT_PASS" | ansible-playbook --vault-password-file='/bin/cat' playbooks/vms.yaml
+	cd main && ansible-playbook playbooks/vms.yaml
 
 # Example: make cloud-init-template EXTRA_VARS="-e target_host=ramsey"
 cloud-init-template:
