@@ -53,22 +53,84 @@ See the [illustrated storage and backup guide](docs/storage-and-backups.md) for 
 
 # Setting it up
 
-1. Put the age private key at sops's default path, then create the flux namespace and the sops secret
+## SOPS identities
 
-```bash
-mkdir -p ~/Library/Application\ Support/sops/age
-cp <path-to-key.txt> ~/Library/Application\ Support/sops/age/keys.txt
+The [SOPS rules](.sops.yaml) use three independent post-quantum age identities. Any one of a file's recipients can decrypt it.
 
+| Identity | Access | Private key storage |
+| --- | --- | --- |
+| MacBook | All SOPS files | `secure-enclave.txt`, bound to this Mac and protected by Touch ID |
+| Flux | Kubernetes manifests only | `flux-system/sops-age` in the cluster; `flux.agekey.age` encrypted to the Mac locally |
+| Recovery | All SOPS files, including the admin credential | Passphrase-encrypted backup in Bitwarden |
+
+Keep the local identity files in `~/Library/Application Support/sops/age/`. Back up the Flux identity separately in Bitwarden, encrypted with a passphrase independent of the Mac. Never install the MacBook or recovery identity in Kubernetes.
+
+## Local access on macOS
+
+Run these commands in Fish from the repository root. Add `direnv hook fish | source` to `~/.config/fish/config.fish` if the hook isn't already enabled. Review `.envrc` and `kubeconfig/config.yaml` before approving them: the kubeconfig's `exec` command runs on your Mac.
+
+```fish
+set -Ux SOPS_AGE_KEY_FILE "$HOME/Library/Application Support/sops/age/secure-enclave.txt"
+direnv allow
+```
+
+Run `direnv allow` again when prompted for the kubeconfig. Review changes before renewing approval.
+
+Inside the repository, direnv selects `kubeconfig/config.yaml`. Its `default` context runs `sops decrypt` to supply the client certificate and private key from `kubeconfig/admin.sops.json` to kubectl in memory. Check the absolute credential path if you move the checkout. Flux cannot decrypt this file. Verify `echo $KUBECONFIG` and `kubectl auth whoami` before replacing any existing admin config.
+
+### Read-only access for agents
+
+From the admin context, create or renew the `default:ai-agent` service account token. The target binds the built-in `view` role cluster-wide and requests a one-year token unless you override `DURATION`. The API server may shorten its lifetime.
+
+```fish
+make ai-agent-sa-token
+set agent scripts/ai-agent.kubeconfig
+chmod 600 $agent
+kubectl --kubeconfig $agent auth can-i list pods -A
+kubectl --kubeconfig $agent auth can-i get secrets/sops-age -n flux-system
+```
+
+Expect `yes`, then `no`. If `~/.kube/config` has no other contexts to preserve, use `mv -i $agent ~/.kube/config` to make it the default outside direnv. Keep this bearer token out of Git. For agents running inside the checkout, explicitly set `KUBECONFIG` to the read-only file. Reject unexpected Touch ID prompts.
+
+## Bootstrap a new cluster
+
+Use an admin kubeconfig for the **target cluster**. A rebuilt K3s cluster may have a new CA and client credentials. In that case, override direnv's `KUBECONFIG` for both Make targets with the new cluster's admin config. Confirm the API server before installing the Flux key.
+
+```fish
+kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}'
 make bootstrap0
 ```
 
-2. Flux installation
+`bootstrap0` unlocks `flux.agekey.age` with Touch ID and checks its public recipient against `&flux` in `.sops.yaml`. It creates `flux-system` if missing and pipes the verified key to `kubectl create secret` as `flux.agekey`. It neither writes a plaintext key file nor replaces an existing `sops-age` Secret. The cluster must protect this Secret with RBAC and storage encryption.
 
-```bash
-export GITHUB_TOKEN='ghp_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX'
+Install Flux with a GitHub token permitted to bootstrap this repository. The token stays out of shell history.
 
-make bootstrap
+```fish
+begin
+    read -lsx -P 'GitHub token: ' GITHUB_TOKEN
+    and make bootstrap
+end
+flux get kustomizations -A
 ```
+
+## Recovery
+
+### Lost cluster
+
+Restore the cluster and its admin access, run both bootstrap steps, then verify Flux reconciliation. Restore application data from the [storage backups](docs/storage-and-backups.md). Replace the encrypted admin credential and public CA if they changed, then issue a fresh agent token.
+
+### Lost Mac
+
+`secure-enclave.txt` is bound to the original Mac. On the replacement Mac:
+
+1. Restore the passphrase-encrypted recovery and Flux backups from Bitwarden. Keep their passphrases separate from the backups.
+2. Generate a new identity with `age-plugin-se keygen --pq --access-control=current-biometry -o secure-enclave.txt` in the local age directory. Replace the `&macbook` recipient in `.sops.yaml` with its new PQ public key.
+3. Use the recovery identity to run `sops updatekeys` on each SOPS file, including `kubeconfig/admin.sops.json`. Verify Touch ID access and keep the recovery recipient.
+4. Decrypt the Flux backup and pipe it directly into `age` encryption for the new Mac, saving the ciphertext as `flux.agekey.age`. The Flux recipient stays the same.
+
+### Exposed identity
+
+Remove the old recipient and rotate the affected SOPS data keys. Git history still contains old ciphertext, so revoke or rotate any underlying credentials it could reveal. Keep the archived original identity only for pre-migration history.
 
 # Kubernetes Networking
 
@@ -149,9 +211,10 @@ There are no Kubernetes `Ingress` resources in this cluster; routing is handled 
 
 # Requirements
 
-- sops (secrets management)
-- age (encryption)
-- flux
+- `sops` and `age` with post-quantum recipient support (tested with SOPS 3.13.3 and age 1.4.0)
+- `age-plugin-se` with a Secure Enclave and Touch ID on macOS
+- `direnv` 2.38.0 or newer for `require_allowed`
+- `kubectl`, `flux`, `make` and [yq v4](https://github.com/mikefarah/yq)
 
 ---
 
